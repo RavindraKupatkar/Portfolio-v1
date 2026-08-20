@@ -14,7 +14,7 @@ function Hero() {
   const [open, setOpen] = useState(false)
   return (
     <section className="h-screen p-4 md:p-6" id="top">
-      <div className="relative h-full w-full overflow-hidden rounded-2xl md:rounded-[2rem] hero-fallback">
+      <div className="relative h-full w-full overflow-hidden rounded-2xl md:rounded-4xl hero-fallback">
         <video
           className="absolute inset-0 h-full w-full object-cover"
           autoPlay loop muted playsInline preload="metadata" aria-hidden="true"

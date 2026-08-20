@@ -26,7 +26,7 @@ export function WordsPullUp({
           >
             {word}
             {isLast && showAsterisk && (
-              <span className="absolute top-[0.65em] -right-[0.3em] text-[0.31em]">*</span>
+              <span className="absolute top-[0.65em] right-[-0.3em] text-[0.31em]">*</span>
             )}
             {!isLast && '\u00A0'}
           </motion.span>
