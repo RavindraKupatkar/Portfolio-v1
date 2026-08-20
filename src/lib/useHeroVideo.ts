@@ -59,12 +59,24 @@ export function useHeroVideo(shellRef: React.RefObject<HTMLElement | null>) {
     if (!video) return
 
     const pauseFor = (auto: boolean) => {
-      if (!video.paused) {
-        video.pause()
-        autoPausedRef.current = auto
-      }
+      video.pause()
+      autoPausedRef.current = auto
       setPaused(true)
     }
+
+    /**
+     * Autoplay can start AFTER this effect runs, so pausing once at mount is
+     * not enough — the browser would simply start playing a moment later. This
+     * catches the play event and re-pauses if playback is not currently
+     * allowed, which is what actually makes prefers-reduced-motion stick.
+     */
+    const onPlay = () => {
+      if (userPausedRef.current || autoPausedRef.current) {
+        video.pause()
+        setPaused(true)
+      }
+    }
+    video.addEventListener('play', onPlay)
 
     const resumeIfAllowed = () => {
       if (userPausedRef.current) return
@@ -125,6 +137,7 @@ export function useHeroVideo(shellRef: React.RefObject<HTMLElement | null>) {
     document.addEventListener('visibilitychange', onVisibility)
 
     return () => {
+      video.removeEventListener('play', onPlay)
       motionQuery.removeEventListener('change', applyMotionPref)
       document.removeEventListener('visibilitychange', onVisibility)
       io.disconnect()

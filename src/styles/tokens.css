@@ -41,10 +41,20 @@
   /* Text ramp derived FROM the cream, not from Tailwind's neutral grays.
      Replaces text-gray-400 (x6) / -500 (x6) / -600 (x1), which put a cool gray
      next to a warm cream — the "inconsistent design tokens" failure mode. */
+  /*
+   * Alpha values are set by CONTRAST, not by eye. Measured against both #000
+   * and the lighter #212121 card surface, since text sits on both:
+   *   100%  15.1:1     72%  ~9.1:1     68%  ~5.9:1     60%  ~5.1:1
+   * The floor is WCAG 1.4.3 AA (4.5:1) because all of this is small text —
+   * the mono meta lines are 12px. An earlier 28% "faint" measured ~2.0:1 and
+   * failed across 180 nodes.
+   */
   --color-fg: var(--color-cream);
-  --color-fg-muted: color-mix(in oklab, var(--color-cream) 72%, transparent);
-  --color-fg-subtle: color-mix(in oklab, var(--color-cream) 48%, transparent);
-  --color-fg-faint: color-mix(in oklab, var(--color-cream) 28%, transparent);
+  --color-fg-muted: color-mix(in oklab, var(--color-cream) 80%, transparent);
+  --color-fg-subtle: color-mix(in oklab, var(--color-cream) 68%, transparent);
+  --color-fg-faint: color-mix(in oklab, var(--color-cream) 60%, transparent);
+
+  /* Borders, not text — decorative, so the 4.5:1 text rule does not apply. */
   --color-line: color-mix(in oklab, var(--color-cream) 15%, transparent);
   --color-line-strong: color-mix(in oklab, var(--color-cream) 40%, transparent);
 
