@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { motion, useScroll, useTransform } from 'framer-motion'
-import { ArrowRight, Check, Mail, Linkedin, Github, Download, Menu, X } from 'lucide-react'
+import { ArrowRight, Check, Mail, Download, Menu, X } from 'lucide-react'
+import { GithubMark, LinkedInMark } from './primitives/icons/BrandIcons'
 import { WordsPullUp, WordsPullUpMultiStyle, FadeUp } from './components/Motion'
 import Diagram from './components/Diagram'
 import { HERO_VIDEO, NAV, PROJECTS, EXPERIENCE, SKILLS, LINKS } from './data'
@@ -341,8 +342,8 @@ function Contact() {
 
         <div className="mt-8 flex items-center justify-center gap-5">
           <a href={`mailto:${LINKS.email}`} aria-label="Email" className="text-primary/60 transition-colors hover:text-primary"><Mail size={19} /></a>
-          <a href={LINKS.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn" className="text-primary/60 transition-colors hover:text-primary"><Linkedin size={19} /></a>
-          <a href={LINKS.github} target="_blank" rel="noreferrer" aria-label="GitHub" className="text-primary/60 transition-colors hover:text-primary"><Github size={19} /></a>
+          <a href={LINKS.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn" className="text-primary/60 transition-colors hover:text-primary"><LinkedInMark size={19} /></a>
+          <a href={LINKS.github} target="_blank" rel="noreferrer" aria-label="GitHub" className="text-primary/60 transition-colors hover:text-primary"><GithubMark size={19} /></a>
         </div>
       </div>
 
