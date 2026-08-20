@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { motion, useScroll, useTransform } from 'framer-motion'
+import { motion, useScroll, useTransform } from 'motion/react'
 import { ArrowRight, Check, Mail, Download, Menu, X } from 'lucide-react'
 import { GithubMark, LinkedInMark } from './primitives/icons/BrandIcons'
 import { WordsPullUp, WordsPullUpMultiStyle, FadeUp } from './components/Motion'

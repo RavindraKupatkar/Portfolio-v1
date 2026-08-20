@@ -1,4 +1,4 @@
-import { motion, useInView } from 'framer-motion'
+import { motion, useInView } from 'motion/react'
 import { useRef, ReactNode } from 'react'
 
 const EASE = [0.16, 1, 0.3, 1] as const
