@@ -115,10 +115,15 @@
    *
    *  cqi, not vw: the H1 sits inside a card inset by the page gutter, so vw
    *  overshoots by exactly that gutter. Sizing against the container is correct
-   *  at every width. Verified: @320 -> 60.8px (old 19vw = 60.8px),
-   *  @1280 -> ~155px (old xl:12vw = 154px), capped at 17.5rem for 4K.
+   *  at every width.
+   *
+   *  Scaled down from the single-word version: the H1 is now the full name on
+   *  two stacked lines, so the same size would cost twice the vertical space
+   *  and crowd the CTAs on short viewports. Both lines are 8 characters, so
+   *  per-line width is unchanged — only height needed re-budgeting.
+   *  @320 -> ~53px/line, @1440 -> ~152px/line, capped at 14rem for 4K.
    */
-  --text-display: clamp(3.8rem, 1.99rem + 10.07cqi, 17.5rem);
+  --text-display: clamp(3.1rem, 1.6rem + 9cqi, 14rem);
 
   /* --------------------------------------------------------------------- */
   /*  FLUID SPACE SCALE                                                    */

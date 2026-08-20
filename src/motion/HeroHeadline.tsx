@@ -9,28 +9,27 @@ import type { CSSProperties } from 'react'
  * JavaScript executed. Prerendering would have made that worse, not better:
  * a crawler would have received an opacity:0 headline.
  *
- * Here opacity stays 1 throughout and the words translate inside an
- * `overflow: clip` mask, so first paint counts immediately.
+ * Here opacity stays 1 throughout and each line rises inside an `overflow: clip`
+ * mask, so first paint counts immediately.
+ *
+ * Lines are stacked rather than wrapped: at display size a two-word name will
+ * not fit one line on any realistic viewport, and stacking is the stronger
+ * editorial treatment anyway.
  */
-export function HeroHeadline({ text, showAsterisk = false }: { text: string; showAsterisk?: boolean }) {
-  const words = text.split(' ')
-
+export function HeroHeadline({ lines }: { lines: readonly string[] }) {
   return (
-    <span className="hero-line">
-      {words.map((word, i) => (
-        <span key={`${word}-${i}`} className="hero-word" style={{ '--i': i } as CSSProperties}>
-          {word}
-          {i === words.length - 1 && showAsterisk && (
-            // Decorative only. Marked aria-hidden so screen readers stop
-            // announcing "Ravindra asterisk" — there is no footnote anywhere on
-            // the page for it to refer to.
-            <span className="absolute top-[0.62em] -right-[0.28em] text-[0.3em]" aria-hidden="true">
-              *
-            </span>
-          )}
-          {i < words.length - 1 && ' '}
+    <>
+      {lines.map((line, i) => (
+        <span key={line} className="hero-line">
+          <span className="hero-word" style={{ '--i': i } as CSSProperties}>
+            {line}
+          </span>
+          {/* Real space between lines. Without it the accessible name and any
+              text extraction read "RavindraKupatkar". A trailing space at the
+              end of a line box is collapsed, so this costs nothing visually. */}
+          {i < lines.length - 1 && ' '}
         </span>
       ))}
-    </span>
+    </>
   )
 }

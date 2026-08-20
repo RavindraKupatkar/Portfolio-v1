@@ -5,12 +5,15 @@ import { Reveal } from '../motion/Reveal'
 import { PORTRAIT } from '../content/site'
 
 /**
- * NOTE — flagged for confirmation: the copy says "Three and a half years", but
- * Jun 2023 -> Aug 2026 is 3 years 2 months. Left verbatim rather than silently
- * edited, because it is a factual claim, not a formatting one.
+ * "Three and a half years" checks out once the TCS internship is counted:
+ * Feb 2023 -> Jun 2026 at TCS is 3y 5m, plus RHB from Jul 2026 — about 3y 7m
+ * total, so the claim is if anything conservative.
+ *
+ * "three at TCS" was the inaccurate part and is now "most of it", since TCS
+ * alone is already three and a half years.
  */
 const BIO =
-  'Three and a half years building production AI: three at Tata Consultancy Services across banking, pharmaceutical and automotive clients, and now at RHB Banking Group in Kuala Lumpur, where I own evaluation strategy for the division’s LLM applications. The work I care about is the unglamorous half — deciding what has to be true before a system is allowed near a customer.'
+  'Three and a half years building production AI: most of it at Tata Consultancy Services across banking, pharmaceutical and automotive clients, and now at RHB Banking Group in Kuala Lumpur, where I own evaluation strategy for the division’s LLM applications. The work I care about is the unglamorous half — deciding what has to be true before a system is allowed near a customer.'
 
 export function About() {
   return (
@@ -35,19 +38,23 @@ export function About() {
               ]}
             />
 
-            {/* Portrait renders only once PORTRAIT is set in content/site.ts.
-                Explicit width/height reserve the box so CLS stays under budget. */}
+            {/* Renders only once PORTRAIT is set in content/site.ts.
+                Explicit width/height reserve the box so the load costs no CLS. */}
             {PORTRAIT && (
               <Reveal className="shrink-0">
-                <img
-                  src={PORTRAIT.src}
-                  width={PORTRAIT.width}
-                  height={PORTRAIT.height}
-                  alt={PORTRAIT.alt}
-                  loading="lazy"
-                  decoding="async"
-                  className="size-40 rounded-(--radius-pill) border border-line object-cover sm:size-48"
-                />
+                <picture>
+                  <source srcSet={PORTRAIT.avif} type="image/avif" />
+                  <source srcSet={PORTRAIT.webp} type="image/webp" />
+                  <img
+                    src={PORTRAIT.jpg}
+                    width={PORTRAIT.width}
+                    height={PORTRAIT.height}
+                    alt={PORTRAIT.alt}
+                    loading="lazy"
+                    decoding="async"
+                    className="size-36 rounded-(--radius-pill) border border-line object-cover sm:size-44"
+                  />
+                </picture>
               </Reveal>
             )}
 

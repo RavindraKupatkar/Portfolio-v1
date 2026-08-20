@@ -12,6 +12,8 @@ export const HERO_VIDEO =
 
 export const SITE = {
   name: 'Ravindra Kupatkar',
+  /** Rendered as the hero H1, one word per line. */
+  nameLines: ['Ravindra', 'Kupatkar'],
   firstName: 'Ravindra',
   role: 'Agentic AI Engineer',
   tagline: 'Multi-agent systems, evaluation, guardrails',
@@ -32,10 +34,27 @@ export const LINKS = {
 } as const
 
 /**
- * Portrait. Drop a file into public/ and set the path here; About falls back to
- * a type-only layout while this is null, so nothing looks broken or placeholder.
+ * Portrait. Sources are derived from public/pic.jpeg by `npm run portrait`,
+ * which crops square biased upward and emits AVIF/WebP/JPEG at 2x render size
+ * (144 kB original -> 33 kB AVIF).
+ *
+ * About falls back to a type-only layout if this is null.
  */
-export const PORTRAIT: { src: string; width: number; height: number; alt: string } | null = null
+export const PORTRAIT: {
+  avif: string
+  webp: string
+  jpg: string
+  width: number
+  height: number
+  alt: string
+} | null = {
+  avif: '/portrait.avif',
+  webp: '/portrait.webp',
+  jpg: '/portrait.jpg',
+  width: 480,
+  height: 480,
+  alt: 'Ravindra Kupatkar',
+}
 
 export const NAV: NavItem[] = [
   { label: 'About', href: '#about' },

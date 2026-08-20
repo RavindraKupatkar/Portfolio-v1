@@ -37,8 +37,8 @@ export function Hero() {
         {/* Bottom-aligned content */}
         <div className="absolute inset-x-0 bottom-0 flex flex-col gap-(--spacing-s) p-(--spacing-s) @3xl:flex-row @3xl:items-end @3xl:justify-between @3xl:gap-(--spacing-l)">
           <div className="@3xl:flex-[1_1_62%]">
-            <h1 className="text-(length:--text-display) font-bold leading-[0.85] tracking-[-0.055em] text-cream">
-              <HeroHeadline text={SITE.firstName} showAsterisk />
+            <h1 className="text-(length:--text-display) font-bold leading-[0.82] tracking-[-0.045em] text-cream">
+              <HeroHeadline lines={SITE.nameLines} />
             </h1>
             <p className="mt-(--spacing-2xs) font-mono text-2xs uppercase tracking-[0.2em] text-cream/75">
               {SITE.role} — {SITE.tagline}
