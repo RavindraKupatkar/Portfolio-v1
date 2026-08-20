@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+
+# AI crawlers are explicitly welcome — this is a public professional profile,
+# and these agents cannot execute JavaScript, which is why the site is
+# prerendered to static HTML.
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+Sitemap: https://ravindrakupatkar.com/sitemap.xml

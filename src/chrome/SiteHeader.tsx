@@ -44,9 +44,16 @@ export function SiteHeader() {
     <>
       <div ref={sentinelRef} aria-hidden="true" className="absolute top-0 h-px w-full" />
 
+      {/*
+        `fixed`, not `sticky`. A sticky header participates in layout and adds
+        its own height to the page — which pushed the 100svh hero down by
+        exactly that much and clipped the CTAs off the bottom of the viewport,
+        reintroducing the very bug the svh change was meant to fix. Overlaying
+        also restores the original design intent of nav sitting on the video.
+      */}
       <header
         className={cn(
-          'sticky top-0 z-50 flex justify-center transition-colors duration-300',
+          'fixed inset-x-0 top-0 z-50 flex justify-center transition-colors duration-300',
           stuck && 'bg-ink/85 backdrop-blur-md'
         )}
       >
