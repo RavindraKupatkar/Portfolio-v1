@@ -5,7 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "npm run verify:hero && tsc -b && npm run build:client && npm run build:ssr && npm run prerender",
+    "build:client": "vite build",
+    "build:ssr": "vite build --ssr src/entry-server.tsx --outDir dist-ssr",
+    "prerender": "node scripts/prerender.mjs",
+    "verify:hero": "node scripts/verify-hero.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -13,7 +17,6 @@
     "@fontsource/instrument-serif": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "lucide-react": "^1.33.0",
-    "motion": "^13.1.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },

@@ -1,27 +1,14 @@
-export const HERO_VIDEO =
-  'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260405_170732_8a9ccda6-5cff-4628-b164-059c500a2b41.mp4'
+import type { Project } from '../types/content'
 
-export const NAV = [
-  { label: 'About', href: '#about' },
-  { label: 'Projects', href: '#projects' },
-  { label: 'Experience', href: '#experience' },
-  { label: 'Skills', href: '#skills' },
-  { label: 'Contact', href: '#contact' },
-]
-
-export type Project = {
-  id: string
-  title: string
-  kicker: string
-  org: string
-  period: string
-  problem: string
-  approach: string
-  outcome: string[]
-  stack: string[]
-  diagram: 'pipeline' | 'threat' | 'retrieval' | 'classify'
-}
-
+/**
+ * Metrics are pulled from the outcome prose below and surfaced at the top of
+ * each card — the numbers were always there, just buried where a 10-second
+ * scan would never reach them.
+ *
+ * Client engagements (TCS, RHB) are marked `confidential` so the card states
+ * why there is no repo link instead of leaving it unexplained. AgentShield is
+ * independent R&D and carries a real link slot.
+ */
 export const PROJECTS: Project[] = [
   {
     id: 'cortexiq',
@@ -39,7 +26,13 @@ export const PROJECTS: Project[] = [
       'Long conversations held in-window through context engineering rather than truncation',
       'Exposed as an A2A endpoint so other domains could route queries in',
     ],
+    metrics: [
+      { value: '7s → 3s', label: 'query latency' },
+      { value: '5-stage', label: 'traced pipeline' },
+      { value: 'Qwen2.5-14B', label: 'in-house redaction' },
+    ],
     stack: ['LangGraph', 'Gemini', 'Qwen2.5-14B', 'Redis', 'Agent Lightning', 'A2A'],
+    confidential: true,
     diagram: 'pipeline',
   },
   {
@@ -58,7 +51,15 @@ export const PROJECTS: Project[] = [
       'Threat models mapped to MITRE ATT&CK for injection, tool abuse and lateral movement',
       'Ran entirely on local models via LiteLLM, keeping assessments off third-party APIs',
     ],
+    metrics: [
+      { value: '20+', label: 'tools orchestrated' },
+      { value: 'MITRE ATT&CK', label: 'threat mapping' },
+      { value: 'local-only', label: 'model inference' },
+    ],
     stack: ['PentAGI', 'MITRE ATT&CK', 'nmap', 'metasploit', 'vLLM', 'Neo4j', 'OpenTelemetry'],
+    // Independent R&D — add repo / demo / writeup URLs here and the card picks
+    // them up automatically. Absent keys simply do not render.
+    links: {},
     diagram: 'threat',
   },
   {
@@ -68,7 +69,7 @@ export const PROJECTS: Project[] = [
     org: 'Tata Consultancy Services',
     period: '2024 — 2025',
     problem:
-      'A bank\u2019s product search returned keyword matches, not answers. Customers phrase questions nothing like the documents are written, so the right product routinely never surfaced.',
+      'A bank’s product search returned keyword matches, not answers. Customers phrase questions nothing like the documents are written, so the right product routinely never surfaced.',
     approach:
       'A LangChain RAG pipeline built around the parts that actually move accuracy: semantic chunking over fixed windows, query rewriting before retrieval, hybrid dense-plus-keyword search, and reranking before the context window is assembled.',
     outcome: [
@@ -76,7 +77,13 @@ export const PROJECTS: Project[] = [
       '10,000+ queries served per month in production',
       'Gains came from chunking, rewriting and hybrid search — not from a larger model',
     ],
+    metrics: [
+      { value: '~40%', label: 'accuracy lift' },
+      { value: '10k+', label: 'queries / month' },
+      { value: 'hybrid', label: 'dense + keyword' },
+    ],
     stack: ['LangChain', 'Vector Search', 'Hybrid Retrieval', 'Reranking', 'GCP'],
+    confidential: true,
     diagram: 'retrieval',
   },
   {
@@ -94,68 +101,13 @@ export const PROJECTS: Project[] = [
       '100,000+ records classified',
       'Manual categorisation effort down roughly 70%',
     ],
+    metrics: [
+      { value: '90%+', label: 'accuracy' },
+      { value: '100k+', label: 'records classified' },
+      { value: '~70%', label: 'less manual effort' },
+    ],
     stack: ['LLM Classification', 'Evaluation Sets', 'Python', 'GCP', 'AWS'],
+    confidential: true,
     diagram: 'classify',
   },
 ]
-
-export const EXPERIENCE = [
-  {
-    role: 'Agentic AI Engineer',
-    org: 'RHB Banking Group — Digital Division',
-    note: 'via Accord Innovations',
-    period: 'Jul 2026 — Present',
-    place: 'Kuala Lumpur, Malaysia',
-    points: [
-      'Build agentic AI for digital banking workflows on Azure OpenAI and Azure AI Foundry, inside a regulated environment.',
-      'Own evaluation strategy for the division\u2019s LLM applications — metric definition, test frameworks, and the gates an application passes before release.',
-      'Audit and rework agent prompts across production applications, using DSPy where a prompt is worth optimising programmatically.',
-    ],
-  },
-  {
-    role: 'Generative AI Engineer / Agentic AI Engineer',
-    org: 'Tata Consultancy Services',
-    note: '',
-    period: 'Jun 2023 — Jun 2026',
-    place: 'Pune, India',
-    points: [
-      'Owned Generative AI delivery end to end for banking, pharmaceutical and automotive clients — architecture through production handover.',
-      'Built the LLM safety and guardrails stack for regulated clients: deterministic PII/PHI detection, policy-based checks, response-level validation before unmasking.',
-      'Ran event-driven GCP and AWS pipelines processing 100,000+ records a month with observability built in from the start.',
-    ],
-  },
-]
-
-export const SKILLS = [
-  {
-    group: 'Agents & Orchestration',
-    items: ['LangGraph', 'LangChain', 'CrewAI', 'AutoGen', 'Agent Lightning', 'MCP', 'A2A', 'Agent Memory', 'Context Engineering', 'Tool Calling'],
-  },
-  {
-    group: 'Evaluation & Guardrails',
-    items: ['Ragas', 'DeepEval', 'Promptfoo', 'DSPy', 'LangSmith', 'LLM-as-Judge', 'RLHF', 'Presidio', 'Responsible AI', 'AI Governance'],
-  },
-  {
-    group: 'Models & Serving',
-    items: ['Azure OpenAI', 'Azure AI Foundry', 'Claude', 'Gemini', 'GPT-4', 'Llama', 'Qwen', 'PEFT / LoRA', 'vLLM', 'Ollama', 'LiteLLM'],
-  },
-  {
-    group: 'Retrieval',
-    items: ['RAG', 'pgvector', 'FAISS', 'Pinecone', 'ChromaDB', 'Hybrid Search', 'Reranking', 'Chunking Strategies'],
-  },
-  {
-    group: 'Cloud & Platform',
-    items: ['Azure', 'GCP Vertex AI', 'AWS Bedrock', 'Lambda', 'SQS', 'Docker', 'PostgreSQL', 'Redis', 'Neo4j', 'OpenTelemetry', 'Langfuse'],
-  },
-  {
-    group: 'Security',
-    items: ['MITRE ATT&CK', 'Threat Modeling', 'CVE / CVSS', 'Red Teaming', 'Zero-Trust', 'Intel SGX', 'AWS Nitro Enclaves'],
-  },
-]
-
-export const LINKS = {
-  email: 'ravindra.kupatkar@gmail.com',
-  linkedin: 'https://www.linkedin.com/in/ravindragk/',
-  github: 'https://github.com/RavindraKupatkar',
-  resume: '/Ravindra_Kupatkar_Agentic_AI_Engineer.pdf',
-}

@@ -1,0 +1,99 @@
+/** Shared content types. The site renders whatever these describe. */
+
+/**
+ * Project schematics.
+ *
+ * Modelled as a linear chain of stages plus branches hanging off named stages,
+ * because that is what all four of these diagrams actually are. The previous
+ * implementation hardcoded magic pixel coordinates inside four if-branches and
+ * set `fontSize="8.5"` in SVG *user space* — at a card's real ~300px mobile
+ * width that resolved to roughly 4.9 effective px, which no CSS unit can fix.
+ *
+ * Rendering these as HTML boxes on a CSS grid instead means labels inherit the
+ * fluid type scale (and its 12px floor), stay selectable and translatable, and
+ * are readable by screen readers. Connectors are CSS, so the whole thing
+ * reflows from a horizontal chain to a vertical one via a container query with
+ * no geometry recalculation.
+ */
+export type DiagramStage = {
+  id: string
+  label: string
+  /** Emphasised — the stage that does the real work */
+  accent?: boolean
+  /** A decision point that can reject; drawn in --color-reject */
+  gate?: boolean
+}
+
+export type DiagramBranch = {
+  /** id of the stage this hangs off */
+  from: string
+  label: string
+  /** A rejection / fallback path rather than the happy path */
+  reject?: boolean
+}
+
+export type DiagramSpec = {
+  stages: DiagramStage[]
+  branches: DiagramBranch[]
+  caption: string
+  /** Accessible description of what the schematic shows */
+  alt: string
+}
+
+export type ProjectLinks = {
+  repo?: string
+  demo?: string
+  writeup?: string
+}
+
+export type Project = {
+  id: string
+  title: string
+  kicker: string
+  org: string
+  period: string
+  problem: string
+  approach: string
+  outcome: string[]
+  stack: string[]
+  /**
+   * Headline numbers, surfaced above the body copy. Recruiters spend 7-10s on
+   * first view, and these were previously buried inside `outcome` prose.
+   */
+  metrics?: { value: string; label: string }[]
+  /**
+   * Client engagements cannot be open-sourced. When `links` is absent the card
+   * says so explicitly rather than leaving an unexplained silence.
+   */
+  links?: ProjectLinks
+  confidential?: boolean
+  diagram: string
+}
+
+export type ExperienceEntry = {
+  role: string
+  org: string
+  note?: string
+  period: string
+  place: string
+  points: string[]
+}
+
+export type SkillGroup = {
+  group: string
+  items: string[]
+}
+
+export type NavItem = {
+  label: string
+  href: string
+}
+
+/** Short technical notes. Section auto-hides while this list is empty. */
+export type Note = {
+  slug: string
+  title: string
+  date: string
+  summary: string
+  href?: string
+}

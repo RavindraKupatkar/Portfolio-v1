@@ -10,6 +10,7 @@
 @import './tokens.css';
 @import './base.css';
 @import './motion.css';
+@import './diagram.css';
 
 /* Tailwind v4 needs an explicit source root when the entry lives in a subfolder */
 @source '../';

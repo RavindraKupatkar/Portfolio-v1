@@ -33,6 +33,7 @@
 
 .hero-word {
   display: inline-block;
+  position: relative; /* anchors the decorative asterisk */
   will-change: transform;
   animation: word-rise 560ms var(--ease-out-expo) both;
   animation-delay: calc(var(--i, 0) * 60ms);
@@ -78,46 +79,46 @@
 /* -------------------------------------------------------------------------- */
 /*  Generic in-view reveal for sections, cards and rows                       */
 /* -------------------------------------------------------------------------- */
-@supports (animation-timeline: view()) {
-  .reveal {
-    animation: fade-up linear both;
-    animation-timeline: view();
-    animation-range: entry 4% entry 46%;
-  }
+/*  Driven by [data-inview] from one shared IntersectionObserver (lib/reveal.ts)
+ *  rather than a view timeline. These are a handful of elements, not hundreds,
+ *  so the observer cost is negligible — and unlike scroll-driven animation it
+ *  behaves identically in every browser, including Firefox.
+ */
+.reveal {
+  opacity: 0;
+  transform: translateY(1.25rem);
+  transition:
+    opacity 800ms var(--ease-out-expo),
+    transform 800ms var(--ease-out-expo);
+  transition-delay: var(--reveal-delay, 0ms);
 }
 
-/* Fallback: one shared IntersectionObserver toggles [data-inview]. */
-@supports not (animation-timeline: view()) {
-  .reveal {
-    opacity: 0;
-    transform: translateY(1.25rem);
-    transition:
-      opacity 800ms var(--ease-out-expo),
-      transform 800ms var(--ease-out-expo);
-    transition-delay: var(--reveal-delay, 0ms);
-  }
-
-  .reveal[data-inview='true'] {
-    opacity: 1;
-    transform: none;
-  }
-
-  /* If scripting is unavailable there is nothing to set [data-inview],
-     so show everything rather than hiding the page. */
-  @media (scripting: none) {
-    .reveal {
-      opacity: 1;
-      transform: none;
-    }
-  }
+.reveal[data-inview='true'] {
+  opacity: 1;
+  transform: none;
 }
 
-@keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(1.25rem);
-  }
-  to {
+/* Word-level stagger inside a revealed block (section headlines). */
+.reveal-stagger > * {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.6em);
+  transition:
+    opacity 700ms var(--ease-out-expo),
+    transform 700ms var(--ease-out-expo);
+  transition-delay: calc(var(--i, 0) * 45ms);
+}
+
+.reveal-stagger[data-inview='true'] > * {
+  opacity: 1;
+  transform: none;
+}
+
+/* If scripting is unavailable nothing sets [data-inview], so show everything
+   rather than leaving the page permanently blank. */
+@media (scripting: none) {
+  .reveal,
+  .reveal-stagger > * {
     opacity: 1;
     transform: none;
   }
@@ -187,11 +188,13 @@
 
   .hero-word,
   .reveal,
+  .reveal-stagger > *,
   .reveal-words > span {
     animation: none !important;
+    transition: none !important;
     opacity: 1 !important;
     transform: none !important;
-    color: var(--color-fg);
+    color: inherit;
   }
 
   /* The pulse parks at the branch point: the meaning survives without motion. */

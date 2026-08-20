@@ -1,0 +1,224 @@
+/**
+ * ============================================================================
+ *  PROJECT SCHEMATICS
+ * ============================================================================
+ *  Container-query driven: the schematic responds to the width of the CARD it
+ *  sits in, not the viewport. The same component is therefore correct whether
+ *  the card is 300px wide on a phone or 700px wide in a two-column desktop
+ *  layout — with no breakpoints involved.
+ * ============================================================================
+ */
+
+.diagram {
+  container-type: inline-size;
+}
+
+.diagram-flow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--spacing-2xs);
+}
+
+.diagram-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3xs);
+  min-inline-size: 0;
+}
+
+/* ---------------------------------------------------------------------- */
+/*  Node                                                                  */
+/* ---------------------------------------------------------------------- */
+.diagram-node {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--spacing-2xs) var(--spacing-xs);
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  background: color-mix(in oklab, var(--color-cream) 3%, transparent);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  line-height: 1.3;
+  color: var(--color-fg-muted);
+  text-wrap: balance;
+
+  /* "The Gate" — staged activation on scroll into view */
+  opacity: 0.45;
+  transform: translateY(0.35rem);
+  transition:
+    opacity 420ms var(--ease-out-expo),
+    transform 420ms var(--ease-out-expo),
+    border-color 420ms var(--ease-out-expo),
+    color 420ms var(--ease-out-expo);
+  transition-delay: calc(var(--i, 0) * 110ms);
+}
+
+.diagram-node.is-accent {
+  border-color: var(--color-line-strong);
+  color: var(--color-fg);
+  background: color-mix(in oklab, var(--color-cream) 8%, transparent);
+}
+
+.diagram[data-inview='true'] .diagram-node {
+  opacity: 1;
+  transform: none;
+}
+
+/* A stage that passed reads as signal */
+.diagram[data-inview='true'] .diagram-node.is-accent:not(.is-gate) {
+  border-color: color-mix(in oklab, var(--color-signal) 55%, transparent);
+  color: var(--color-signal);
+}
+
+/* The gate is the decision point — it reads as the thing that can say no */
+.diagram[data-inview='true'] .diagram-node.is-gate {
+  border-color: color-mix(in oklab, var(--color-reject) 60%, transparent);
+  color: var(--color-reject);
+}
+
+/* ---------------------------------------------------------------------- */
+/*  Connector                                                             */
+/* ---------------------------------------------------------------------- */
+.diagram-arrow {
+  position: relative;
+  flex: 0 0 auto;
+  align-self: center;
+  inline-size: 1px;
+  block-size: var(--spacing-s);
+  background: var(--color-line);
+
+  opacity: 0;
+  transition: opacity 380ms var(--ease-out-expo);
+  transition-delay: calc(var(--i, 0) * 110ms - 40ms);
+}
+
+.diagram-arrow::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 50%;
+  inline-size: 5px;
+  block-size: 5px;
+  border-inline-end: 1px solid var(--color-line-strong);
+  border-block-end: 1px solid var(--color-line-strong);
+  transform: translate(-50%, 1px) rotate(45deg);
+}
+
+.diagram[data-inview='true'] .diagram-arrow {
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------------------- */
+/*  Branches — what hangs off a stage                                     */
+/* ---------------------------------------------------------------------- */
+.diagram-branches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.diagram-branch {
+  position: relative;
+  flex: 1 1 auto;
+  padding: calc(var(--spacing-3xs) + 1px) var(--spacing-2xs);
+  border: 1px dashed var(--color-line);
+  border-radius: 0.375rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  line-height: 1.3;
+  text-align: center;
+  color: var(--color-fg-subtle);
+  text-wrap: balance;
+
+  opacity: 0;
+  transform: translateY(-0.25rem);
+  transition:
+    opacity 420ms var(--ease-out-expo),
+    transform 420ms var(--ease-out-expo);
+  transition-delay: calc(var(--i, 0) * 110ms + 220ms);
+}
+
+/* The rejection path — the site's thesis, made visible */
+.diagram-branch.is-reject {
+  border-color: color-mix(in oklab, var(--color-reject) 45%, transparent);
+  color: color-mix(in oklab, var(--color-reject) 82%, var(--color-cream));
+}
+
+.diagram[data-inview='true'] .diagram-branch {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------------------------------------------------------------------- */
+/*  Wide containers: the chain runs horizontally                          */
+/* ---------------------------------------------------------------------- */
+@container (min-width: 30rem) {
+  .diagram-flow {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .diagram-cell {
+    flex: 1 1 0;
+  }
+
+  .diagram-arrow {
+    align-self: flex-start;
+    /* line up with the vertical centre of a single-line node */
+    margin-block-start: 1.35rem;
+    inline-size: var(--spacing-s);
+    block-size: 1px;
+  }
+
+  .diagram-arrow::after {
+    inset-block-end: auto;
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+    inset-block-start: 50%;
+    transform: translate(1px, -50%) rotate(-45deg);
+  }
+
+  .diagram-branches {
+    flex-direction: column;
+  }
+}
+
+/* ---------------------------------------------------------------------- */
+/*  Reduced motion: show the finished state, keep the meaning              */
+/* ---------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .diagram-node,
+  .diagram-arrow,
+  .diagram-branch {
+    transition: none !important;
+    transition-delay: 0ms !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .diagram-arrow::after {
+    transform: translate(-50%, 1px) rotate(45deg);
+  }
+
+  @container (min-width: 30rem) {
+    .diagram-arrow::after {
+      transform: translate(1px, -50%) rotate(-45deg);
+    }
+  }
+}
+
+/* If scripting is unavailable nothing sets [data-inview]. */
+@media (scripting: none) {
+  .diagram-node,
+  .diagram-arrow,
+  .diagram-branch {
+    opacity: 1;
+    transform: none;
+  }
+}
