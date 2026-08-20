@@ -1,0 +1,153 @@
+/**
+ * ============================================================================
+ *  DESIGN TOKENS — the single source of truth
+ * ============================================================================
+ *
+ *  This is the ONLY file in the project that may contain a raw colour or a raw
+ *  size. Everything else references these.
+ *
+ *  Before this file existed, tokens lived in three disconnected places:
+ *    - tailwind.config.js  ->  primary: '#DEDBC8'
+ *    - App.tsx             ->  const CREAM = '#E1E0CC'   (a SECOND, near-identical cream)
+ *    - inline style={{}}   ->  raw hex and rgba() scattered through the JSX
+ *
+ *  In Tailwind v4 every @theme entry becomes BOTH a real CSS custom property on
+ *  :root AND a utility class. That is what makes a token and a utility the same
+ *  object, and it is the reason this file can be authoritative.
+ * ============================================================================
+ */
+
+/*
+ *  `static` forces every token to be emitted as a real custom property on
+ *  :root. Without it Tailwind tree-shakes tokens that no utility class
+ *  references — which would break the hand-written rules in base.css and
+ *  motion.css that read them through var().
+ */
+@theme static {
+  /* --------------------------------------------------------------------- */
+  /*  COLOUR                                                               */
+  /* --------------------------------------------------------------------- */
+
+  /* ONE cream. #E1E0CC is deleted from the codebase entirely.
+     Kept as hex (not converted to oklch) so it is provably the same colour the
+     site already shipped — no conversion drift. Tailwind's opacity modifiers
+     (text-cream/70) mix in oklab automatically. */
+  --color-cream: #dedbc8;
+
+  --color-ink: #000000;
+  --color-surface-1: #101010;
+  --color-surface-2: #212121;
+
+  /* Text ramp derived FROM the cream, not from Tailwind's neutral grays.
+     Replaces text-gray-400 (x6) / -500 (x6) / -600 (x1), which put a cool gray
+     next to a warm cream — the "inconsistent design tokens" failure mode. */
+  --color-fg: var(--color-cream);
+  --color-fg-muted: color-mix(in oklab, var(--color-cream) 72%, transparent);
+  --color-fg-subtle: color-mix(in oklab, var(--color-cream) 48%, transparent);
+  --color-fg-faint: color-mix(in oklab, var(--color-cream) 28%, transparent);
+  --color-line: color-mix(in oklab, var(--color-cream) 15%, transparent);
+  --color-line-strong: color-mix(in oklab, var(--color-cream) 40%, transparent);
+
+  /* Signal accents. Used ONLY for data, metrics and live trace states, so
+     numbers read as signal rather than decoration. Mint = a stage passed,
+     amber = the compliance gate rejecting. */
+  --color-signal: oklch(0.84 0.115 162);
+  --color-reject: oklch(0.78 0.115 52);
+
+  /* --------------------------------------------------------------------- */
+  /*  TYPE FAMILIES                                                        */
+  /* --------------------------------------------------------------------- */
+  --font-sans: 'Almarai', 'Almarai Fallback', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  /* --------------------------------------------------------------------- */
+  /*  FLUID TYPE SCALE                                                     */
+  /* --------------------------------------------------------------------- */
+  /*  Range 320px -> 1920px.  slope = (max - min) / 1600
+   *  Every minimum is in rem so browser font-size settings are respected
+   *  (WCAG 1.4.4). clamp() means these interpolate continuously — no jumps at
+   *  breakpoints, which is what the old sm:/md:/lg:/xl: chains produced.
+   */
+  --text-2xs: clamp(0.75rem, 0.725rem + 0.125vw, 0.875rem); /* 12 -> 14 */
+  --text-xs: clamp(0.875rem, 0.85rem + 0.125vw, 1rem); /* 14 -> 16 */
+  --text-sm: clamp(0.9375rem, 0.9rem + 0.1875vw, 1.125rem); /* 15 -> 18 */
+  --text-base: clamp(1rem, 0.95rem + 0.25vw, 1.25rem); /* 16 -> 20 */
+  --text-lg: clamp(1.125rem, 1.05rem + 0.375vw, 1.5rem); /* 18 -> 24 */
+  --text-xl: clamp(1.3125rem, 1.2rem + 0.5625vw, 1.875rem); /* 21 -> 30 */
+  --text-2xl: clamp(1.5625rem, 1.4rem + 0.8125vw, 2.375rem); /* 25 -> 38 */
+  --text-3xl: clamp(1.875rem, 1.65rem + 1.125vw, 3rem); /* 30 -> 48 */
+  --text-4xl: clamp(2.25rem, 1.95rem + 1.5vw, 3.75rem); /* 36 -> 60 */
+  --text-5xl: clamp(2.625rem, 2.2rem + 2.125vw, 4.75rem); /* 42 -> 76 */
+  --text-6xl: clamp(3.125rem, 2.55rem + 2.875vw, 6rem); /* 50 -> 96 */
+
+  /* Paired metrics — Tailwind v4 reads these sub-keys automatically */
+  --text-2xs--line-height: 1.45;
+  --text-xs--line-height: 1.5;
+  --text-sm--line-height: 1.6;
+  --text-base--line-height: 1.6;
+  --text-lg--line-height: 1.5;
+  --text-xl--line-height: 1.25;
+  --text-2xl--line-height: 1.15;
+  --text-3xl--line-height: 1.05;
+  --text-4xl--line-height: 0.98;
+  --text-4xl--letter-spacing: -0.025em;
+  --text-5xl--line-height: 0.95;
+  --text-5xl--letter-spacing: -0.03em;
+  --text-6xl--line-height: 0.9;
+  --text-6xl--letter-spacing: -0.04em;
+
+  /* --------------------------------------------------------------------- */
+  /*  DISPLAY SIZE (hero H1)                                               */
+  /* --------------------------------------------------------------------- */
+  /*  The old chain text-[19vw] sm:17 md:15 lg:13 xl:12 was a *designed taper*
+   *  — the ratio shrinks as the viewport grows. One clamp expresses it exactly.
+   *
+   *  cqi, not vw: the H1 sits inside a card inset by the page gutter, so vw
+   *  overshoots by exactly that gutter. Sizing against the container is correct
+   *  at every width. Verified: @320 -> 60.8px (old 19vw = 60.8px),
+   *  @1280 -> ~155px (old xl:12vw = 154px), capped at 17.5rem for 4K.
+   */
+  --text-display: clamp(3.8rem, 1.99rem + 10.07cqi, 17.5rem);
+
+  /* --------------------------------------------------------------------- */
+  /*  FLUID SPACE SCALE                                                    */
+  /* --------------------------------------------------------------------- */
+  --spacing-3xs: clamp(0.25rem, 0.225rem + 0.125vw, 0.375rem); /*   4 ->   6 */
+  --spacing-2xs: clamp(0.5rem, 0.45rem + 0.25vw, 0.75rem); /*   8 ->  12 */
+  --spacing-xs: clamp(0.75rem, 0.675rem + 0.375vw, 1.125rem); /*  12 ->  18 */
+  --spacing-s: clamp(1rem, 0.9rem + 0.5vw, 1.5rem); /*  16 ->  24 */
+  --spacing-m: clamp(1.5rem, 1.35rem + 0.75vw, 2.25rem); /*  24 ->  36 */
+  --spacing-l: clamp(2rem, 1.8rem + 1vw, 3rem); /*  32 ->  48 */
+  --spacing-xl: clamp(3rem, 2.7rem + 1.5vw, 4.5rem); /*  48 ->  72 */
+  --spacing-2xl: clamp(4rem, 3.6rem + 2vw, 6rem); /*  64 ->  96 */
+  --spacing-3xl: clamp(6rem, 5.4rem + 3vw, 9rem); /*  96 -> 144 */
+
+  /* Replaces py-20 md:py-28 / md:py-32 — one value, no breakpoints */
+  --spacing-section: clamp(5rem, 4rem + 5vw, 10rem); /*  80 -> 160 */
+  /* Replaces px-4 md:px-8 */
+  --spacing-gutter: clamp(1rem, 0.6rem + 2vw, 3rem); /*  16 ->  48 */
+
+  /* --------------------------------------------------------------------- */
+  /*  WIDTH                                                                */
+  /* --------------------------------------------------------------------- */
+  /*  max-w-6xl was a hard 72rem/1152px — the real reason the layout froze on
+   *  large screens. Adding 2xl: would not have helped; the box stopped growing
+   *  regardless of viewport. This keeps breathing to 4K. */
+  --container-content: clamp(60rem, 82vw, 96rem);
+  /* Prose stays readable independent of how wide the layout gets */
+  --container-measure: 68ch;
+  --container-narrow: 46ch;
+
+  /* --------------------------------------------------------------------- */
+  /*  MOTION + SHAPE                                                       */
+  /* --------------------------------------------------------------------- */
+  /* Deletes the EASE constant that was duplicated in BOTH App.tsx and Motion.tsx */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+
+  --radius-card: clamp(0.75rem, 0.5rem + 1.25vw, 2rem);
+  --radius-pill: 999rem;
+
+  --header-h: 3.5rem;
+}

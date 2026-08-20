@@ -1,0 +1,49 @@
+/**
+ * Stylesheet entry point.
+ *
+ * Order matters: Tailwind first (so @theme merges into its token space), then
+ * fonts, then our layers.
+ */
+@import 'tailwindcss';
+
+@import './fonts.css';
+@import './tokens.css';
+@import './base.css';
+@import './motion.css';
+
+/* Tailwind v4 needs an explicit source root when the entry lives in a subfolder */
+@source '../';
+
+/* --------------------------------------------------------------------------
+   Custom utilities
+   -------------------------------------------------------------------------- */
+
+/**
+ * Intrinsic card grid — no breakpoints at all.
+ * Replaces `grid gap-3 sm:grid-cols-2 lg:grid-cols-3`. Reflows 1->2->3->4
+ * columns continuously from 320px to 4K. The min() guard is what stops the
+ * classic auto-fit overflow on narrow screens.
+ */
+@utility grid-cards {
+  display: grid;
+  gap: var(--spacing-xs);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+
+/** Prose never exceeds a readable measure, however wide its container gets. */
+@utility measure {
+  max-inline-size: var(--container-measure);
+}
+
+@utility measure-narrow {
+  max-inline-size: var(--container-narrow);
+}
+
+/**
+ * Below-the-fold sections skip layout/paint until they are near the viewport.
+ * Meaningful initial-render saving on mobile; feeds the LCP/INP budget.
+ */
+@utility deferred {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 40rem;
+}

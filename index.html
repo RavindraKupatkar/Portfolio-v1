@@ -3,14 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#000000" />
+
     <title>Ravindra Kupatkar — Agentic AI Engineer</title>
     <meta name="description" content="Agentic AI engineer building multi-agent LLM systems for regulated environments. LangGraph, agent evaluation, guardrails, AI red-teaming." />
+
     <meta property="og:title" content="Ravindra Kupatkar — Agentic AI Engineer" />
     <meta property="og:description" content="Multi-agent LLM systems for banking and pharma. Agent evaluation, guardrails, AI red-teaming." />
     <meta property="og:type" content="website" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet" />
+
+    <!--
+      Fonts are self-hosted via @fontsource (see src/styles/fonts.css).
+      The Google Fonts stylesheet that used to sit here was a render-blocking
+      third-party request, and it loaded Instrument Serif in italic only.
+    -->
+
+    <!--
+      The hero video is served from CloudFront. Warm the connection early, but
+      deliberately DO NOT preload it — it would compete with the LCP text for
+      bandwidth on first paint.
+    -->
+    <link rel="preconnect" href="https://d8j0ntlcm91z4.cloudfront.net" crossorigin />
+    <link rel="dns-prefetch" href="https://d8j0ntlcm91z4.cloudfront.net" />
   </head>
   <body>
     <div id="root"></div>

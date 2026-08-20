@@ -1,0 +1,207 @@
+/**
+ * ============================================================================
+ *  MOTION
+ * ============================================================================
+ *  Everything here is CSS-driven. The previous implementation animated 372
+ *  individual <motion.span> elements in the About paragraph, each with its own
+ *  useTransform subscribed to a single useScroll value — 372 style writes per
+ *  scroll frame, on the main thread, inside React's tree. That was the INP
+ *  problem.
+ *
+ *  Scroll-driven CSS animations run OFF the main thread in Chromium, so the
+ *  same effect costs ~0 INP. Where `animation-timeline` is unsupported
+ *  (currently Firefox), a single shared IntersectionObserver drives the same
+ *  classes via [data-inview]; see lib/reveal.ts.
+ * ============================================================================
+ */
+
+/* -------------------------------------------------------------------------- */
+/*  Hero headline — runs on load, NOT on scroll, and NOT gated behind JS.      */
+/* -------------------------------------------------------------------------- */
+/*  The old version rendered each word at opacity:0 until useInView fired after
+ *  hydration, which meant the LCP element was invisible until JavaScript ran.
+ *  Here opacity stays 1 throughout and the words translate inside an
+ *  `overflow: clip` mask, so first paint counts immediately.
+ */
+.hero-line {
+  display: block;
+  overflow: clip;
+  /* clip needs a little vertical slack or descenders get shaved */
+  padding-block-end: 0.08em;
+  margin-block-end: -0.08em;
+}
+
+.hero-word {
+  display: inline-block;
+  will-change: transform;
+  animation: word-rise 560ms var(--ease-out-expo) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+@keyframes word-rise {
+  from {
+    transform: translateY(1em);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Word-by-word scroll reveal (the About paragraph)                          */
+/* -------------------------------------------------------------------------- */
+/*  Default state is FULL colour. The dimming only exists inside the @supports
+ *  block, so a browser without scroll-driven animation shows finished text
+ *  rather than permanently faded text.
+ */
+@supports (animation-timeline: view()) {
+  .reveal-words {
+    view-timeline-name: --words;
+    view-timeline-axis: block;
+  }
+
+  .reveal-words > span {
+    color: var(--color-fg-faint);
+    animation: word-in linear both;
+    animation-timeline: --words;
+    animation-range: cover calc(var(--i) / var(--n) * 60% + 8%) cover
+      calc(var(--i) / var(--n) * 60% + 30%);
+  }
+}
+
+@keyframes word-in {
+  to {
+    color: var(--color-fg);
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Generic in-view reveal for sections, cards and rows                       */
+/* -------------------------------------------------------------------------- */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: fade-up linear both;
+    animation-timeline: view();
+    animation-range: entry 4% entry 46%;
+  }
+}
+
+/* Fallback: one shared IntersectionObserver toggles [data-inview]. */
+@supports not (animation-timeline: view()) {
+  .reveal {
+    opacity: 0;
+    transform: translateY(1.25rem);
+    transition:
+      opacity 800ms var(--ease-out-expo),
+      transform 800ms var(--ease-out-expo);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  .reveal[data-inview='true'] {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* If scripting is unavailable there is nothing to set [data-inview],
+     so show everything rather than hiding the page. */
+  @media (scripting: none) {
+    .reveal {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  "The Gate" — the signature moment                                         */
+/* -------------------------------------------------------------------------- */
+/*  A token pulse travels each project's schematic and visibly BRANCHES at the
+ *  terminal node: one path continues, one loops back. Compositor-only
+ *  (offset-distance + opacity), zero JS, driven by the view timeline.
+ */
+.gate-pulse {
+  offset-path: var(--path);
+  offset-distance: 0%;
+  offset-rotate: 0deg;
+}
+
+@supports (animation-timeline: view()) {
+  .gate-track {
+    view-timeline-name: --gate;
+    view-timeline-axis: block;
+  }
+
+  .gate-pulse {
+    animation: gate-travel linear both;
+    animation-timeline: --gate;
+    animation-range: entry 25% cover 75%;
+    animation-delay: calc(var(--i, 0) * -4%);
+  }
+}
+
+@keyframes gate-travel {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Reduced motion — layered, not a blanket kill                              */
+/* -------------------------------------------------------------------------- */
+/*  The old rule set every animation to 0.01ms, which turned these reveals into
+ *  an instant flash. Here each named animation is explicitly resolved to its
+ *  FINAL state, so a reduced-motion user gets complete, legible content.
+ */
+@media (prefers-reduced-motion: reduce) {
+  /* Safety net for anything not explicitly handled below */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .hero-word,
+  .reveal,
+  .reveal-words > span {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    color: var(--color-fg);
+  }
+
+  /* The pulse parks at the branch point: the meaning survives without motion. */
+  .gate-pulse {
+    animation: none !important;
+    offset-distance: 62%;
+    opacity: 1;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+}

@@ -1,0 +1,121 @@
+/**
+ * Base layer — global element defaults and the handful of custom classes that
+ * cannot be expressed as utilities.
+ */
+
+@layer base {
+  /* Tailwind v4's Preflight sets `button { cursor: default }`, which silently
+     removes the pointer from every button on the site. Restore it. */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* Replaces the old `* { font-family: ... }` universal selector.
+     Inheritance does the work, and <pre>/<code> keep their own family. */
+  :root {
+    font-family: var(--font-sans);
+    color-scheme: dark;
+    /* Anchors must not land underneath the sticky header */
+    scroll-padding-block-start: calc(var(--header-h) + var(--spacing-s));
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-ink);
+    color: var(--color-fg);
+    /* Nothing may ever scroll the page sideways, at any width. */
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Headings inherit the fluid scale via utilities; kill UA sizing/margins. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-size: inherit;
+    font-weight: inherit;
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  p {
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--color-cream);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-cream);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  /* Media never overflows its box, at any container size. */
+  img,
+  video,
+  svg {
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+}
+
+/* ==========================================================================
+   HERO — the video's supporting CSS.
+   These three classes are preserved verbatim from the original stylesheet;
+   they are part of the protected landing-page background treatment.
+   ========================================================================== */
+
+/* SVG fractal-noise film grain over the hero video */
+.noise-overlay {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Finer grain used as a section wash */
+.bg-noise {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n2'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n2)'/%3E%3C/svg%3E");
+}
+
+/* Fallback gradient sits behind the hero video so a dead CDN never shows black */
+.hero-fallback {
+  background:
+    radial-gradient(120% 80% at 70% 20%, #241f18 0%, transparent 60%),
+    radial-gradient(90% 70% at 20% 80%, #1a1713 0%, transparent 55%), #000;
+}
+
+/**
+ * Hero shell height.
+ *
+ * The video is `absolute inset-0 h-full w-full`, so its parent must keep a
+ * RESOLVED height — `min-height` alone breaks percentage resolution on the
+ * child and the video would collapse.
+ *
+ * svh, not dvh, deliberately: dvh re-resolves as the mobile toolbar collapses,
+ * which resizes the hero card and therefore the video's compositing surface on
+ * every scroll gesture — layout thrash plus GPU re-raster against a 60fps
+ * target. svh costs a small gap when the toolbar hides; dvh costs frames.
+ * lvh would clip, which is the original 100vh bug being fixed here.
+ */
+.hero-shell {
+  block-size: 100svh;
+  min-block-size: 34rem;
+}
+
+/* Short landscape phones: let the hero grow rather than crush its content. */
+@media (orientation: landscape) and (height <= 30rem) {
+  .hero-shell {
+    block-size: auto;
+    min-block-size: 32rem;
+  }
+}

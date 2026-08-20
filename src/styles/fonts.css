@@ -1,0 +1,34 @@
+/**
+ * Self-hosted faces. Replaces the render-blocking third-party Google Fonts
+ * request that used to sit in index.html.
+ *
+ * Only the faces actually used are imported:
+ *   Almarai         400, 700   (300 and 800 were loaded before and never used;
+ *                               note Almarai ships NO 500 — `font-medium` on the
+ *                               hero H1 was silently synthesised)
+ *   Instrument Serif 400 roman + italic
+ *                              (only `ital@1` loaded before, so there was no
+ *                               upright serif available at all)
+ *   JetBrains Mono   400, 500  (new — metrics, stack tags, diagram labels)
+ */
+@import '@fontsource/almarai/latin-400.css';
+@import '@fontsource/almarai/latin-700.css';
+
+@import '@fontsource/instrument-serif/latin-400.css';
+@import '@fontsource/instrument-serif/latin-400-italic.css';
+
+@import '@fontsource/jetbrains-mono/latin-400.css';
+@import '@fontsource/jetbrains-mono/latin-500.css';
+
+/**
+ * Metric-matched fallback. Holds layout steady during the swap so the font
+ * change does not move text and blow the CLS budget (<0.05).
+ */
+@font-face {
+  font-family: 'Almarai Fallback';
+  src: local('Segoe UI'), local('Helvetica Neue'), local('Arial');
+  size-adjust: 96%;
+  ascent-override: 98%;
+  descent-override: 26%;
+  line-gap-override: 0%;
+}
