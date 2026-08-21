@@ -22,6 +22,13 @@ export type DiagramStage = {
   accent?: boolean
   /** A decision point that can reject; drawn in --color-reject */
   gate?: boolean
+  /**
+   * What this stage actually does. When present the node becomes a real
+   * <button> that discloses this text — the one interaction on the site that
+   * adds information rather than decoration. The copy lives in the DOM either
+   * way, so screen readers and crawlers get it without interacting.
+   */
+  detail?: string
 }
 
 export type DiagramBranch = {
@@ -46,12 +53,33 @@ export type ProjectLinks = {
   writeup?: string
 }
 
+/**
+ * A headline number.
+ *
+ * `value` is the finished string and is what renders server-side, under
+ * reduced motion, and with JavaScript disabled — so it is always correct
+ * before anything animates.
+ *
+ * `countTo` opts a metric into the count-up animation. It is deliberately
+ * explicit rather than parsed from `value`: a first-number parser would
+ * mangle "7s → 3s" (counting to 7) and choke on "Grafana".
+ */
+export type Metric = {
+  value: string
+  label: string
+  countTo?: number
+  prefix?: string
+  suffix?: string
+  decimals?: number
+}
+
 export type Project = {
   id: string
   title: string
   kicker: string
   org: string
-  period: string
+  /** Optional — personal projects do not always carry one. */
+  period?: string
   problem: string
   approach: string
   outcome: string[]
@@ -60,7 +88,7 @@ export type Project = {
    * Headline numbers, surfaced above the body copy. Recruiters spend 7-10s on
    * first view, and these were previously buried inside `outcome` prose.
    */
-  metrics?: { value: string; label: string }[]
+  metrics?: Metric[]
   /**
    * Client engagements cannot be open-sourced. When `links` is absent the card
    * says so explicitly rather than leaving an unexplained silence.

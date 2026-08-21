@@ -2,14 +2,21 @@ import { Check, Lock, ExternalLink } from 'lucide-react'
 import { GithubMark } from '../primitives/icons/BrandIcons'
 import { Pill } from '../primitives/Layout'
 import { Diagram } from '../diagram/Diagram'
+import { CountUp } from '../motion/CountUp'
+import { useSpotlight } from '../lib/usePointerFx'
 import type { Project } from '../types/content'
 
 export function ProjectCard({ project }: { project: Project }) {
   const links = project.links ?? {}
   const hasLinks = Boolean(links.repo || links.demo || links.writeup)
+  // Writes --mx/--my only; no state, no re-renders. Inert on touch.
+  const spotlightRef = useSpotlight<HTMLElement>()
 
   return (
-    <article className="@container rounded-(--radius-card) bg-surface-2 p-(--spacing-s) sm:p-(--spacing-l)">
+    <article
+      ref={spotlightRef}
+      className="spotlight @container rounded-(--radius-card) bg-surface-2 p-(--spacing-s) sm:p-(--spacing-l)"
+    >
       <div className="grid gap-(--spacing-l) @4xl:grid-cols-[7fr_5fr] @4xl:gap-(--spacing-xl)">
         {/* ------------------------------------------------------------- */}
         <div>
@@ -19,7 +26,8 @@ export function ProjectCard({ project }: { project: Project }) {
           </div>
 
           <p className="mt-(--spacing-3xs) font-mono text-2xs uppercase tracking-[0.16em] text-fg-faint">
-            {project.org} · {project.period}
+            {project.org}
+            {project.period && ` · ${project.period}`}
           </p>
 
           {/* Headline numbers, above the prose rather than buried in it */}
@@ -27,7 +35,7 @@ export function ProjectCard({ project }: { project: Project }) {
             <ul className="mt-(--spacing-s) flex flex-wrap gap-x-(--spacing-m) gap-y-(--spacing-2xs)">
               {project.metrics.map((m) => (
                 <li key={m.label} className="flex flex-col">
-                  <span className="font-mono text-lg text-signal">{m.value}</span>
+                  <CountUp metric={m} className="font-mono text-lg text-signal tabular-nums" />
                   <span className="text-2xs text-fg-faint">{m.label}</span>
                 </li>
               ))}

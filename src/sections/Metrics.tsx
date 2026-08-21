@@ -1,5 +1,6 @@
 import { Container } from '../primitives/Layout'
 import { Reveal } from '../motion/Reveal'
+import { CountUp } from '../motion/CountUp'
 import { IMPACT } from '../content/metrics'
 
 /**
@@ -23,8 +24,13 @@ export function Metrics() {
       <Container>
         <ul className="grid grid-cols-2 gap-(--spacing-m) lg:grid-cols-4">
           {IMPACT.map((metric, i) => (
-            <Reveal as="li" key={metric.label} delay={i * 0.06} className="flex flex-col gap-[0.15rem]">
-              <span className="font-mono text-2xl text-signal">{metric.value}</span>
+            <Reveal
+              as="li"
+              key={metric.label}
+              delay={i * 0.06}
+              className="flex flex-col gap-[0.15rem]"
+            >
+              <CountUp metric={metric} className="font-mono text-2xl text-signal tabular-nums" />
               <span className="text-xs text-fg-muted">{metric.label}</span>
               <span className="font-mono text-2xs text-fg-faint">{metric.note}</span>
             </Reveal>

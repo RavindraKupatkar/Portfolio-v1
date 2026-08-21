@@ -4,6 +4,7 @@ import { HeroMedia } from './HeroMedia'
 import { HeroHeadline } from '../motion/HeroHeadline'
 import { VideoControl } from '../chrome/VideoControl'
 import { useHeroVideo } from '../lib/useHeroVideo'
+import { useMagnetic } from '../lib/usePointerFx'
 import { SITE, LINKS } from '../content/site'
 
 /**
@@ -23,12 +24,15 @@ import { SITE, LINKS } from '../content/site'
 export function Hero() {
   const shellRef = useRef<HTMLDivElement>(null)
   const { paused, toggle } = useHeroVideo(shellRef)
+  // Applied to the primary CTA only — the effect reads as intent when it is
+  // rare, and as noise when everything on the page does it.
+  const ctaRef = useMagnetic<HTMLAnchorElement>()
 
   return (
     <section id="top" className="hero-shell p-(--spacing-2xs)">
       <div
         ref={shellRef}
-        className="hero-fallback relative h-full w-full overflow-hidden rounded-(--radius-card) [container-type:inline-size]"
+        className="hero-card hero-fallback relative h-full w-full overflow-hidden rounded-(--radius-card) [container-type:inline-size]"
       >
         <HeroMedia />
 
@@ -50,8 +54,9 @@ export function Hero() {
 
             <div className="flex flex-wrap items-center gap-(--spacing-2xs)">
               <a
+                ref={ctaRef}
                 href="#projects"
-                className="group flex items-center gap-(--spacing-2xs) rounded-(--radius-pill) bg-cream py-[0.35rem] pl-(--spacing-s) pr-[0.35rem] text-sm font-bold text-ink transition-all hover:gap-(--spacing-xs)"
+                className="group flex items-center gap-(--spacing-2xs) rounded-(--radius-pill) bg-cream py-[0.35rem] pl-(--spacing-s) pr-[0.35rem] text-sm font-bold text-ink transition-[gap] hover:gap-(--spacing-xs)"
               >
                 See the work
                 <span className="flex size-9 items-center justify-center rounded-(--radius-pill) bg-ink text-cream transition-transform group-hover:scale-110">

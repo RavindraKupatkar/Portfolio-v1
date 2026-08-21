@@ -3,17 +3,40 @@ import type { DiagramSpec } from '../types/content'
 /**
  * One spec per project, keyed by Project.diagram.
  *
- * Adding a fifth project is a data edit here plus one in projects.ts — no
- * component changes. That is the acceptance test for this refactor.
+ * Adding a project is a data edit here plus one in projects.ts — no component
+ * changes. That is the acceptance test for this design.
+ *
+ * `detail` turns a node into a disclosable button. Only add it where there is
+ * something worth saying — a node that discloses a restatement of its own label
+ * is worse than a node that does nothing.
  */
 export const DIAGRAMS: Record<string, DiagramSpec> = {
   pipeline: {
     stages: [
-      { id: 'intent', label: 'Intent' },
-      { id: 'clarify', label: 'Clarify' },
-      { id: 'ground', label: 'Ground' },
+      {
+        id: 'intent',
+        label: 'Intent',
+        detail: 'Classifies what the user is actually asking, before any retrieval happens.',
+      },
+      {
+        id: 'clarify',
+        label: 'Clarify',
+        detail: 'Asks a follow-up rather than guessing when the intent is ambiguous.',
+      },
+      {
+        id: 'ground',
+        label: 'Ground',
+        detail: 'Pulls the claims-domain context the answer has to be built from.',
+      },
       { id: 'generate', label: 'Generate' },
-      { id: 'gate', label: 'Compliance gate', accent: true, gate: true },
+      {
+        id: 'gate',
+        label: 'Compliance gate',
+        accent: true,
+        gate: true,
+        detail:
+          'Terminal, not advisory. PII/PHI scan, policy checks and response-level validation — it can reject a response outright before the user ever sees it.',
+      },
       { id: 'response', label: 'Response' },
     ],
     branches: [{ from: 'gate', label: 'Redact / retry', reject: true }],
@@ -23,8 +46,18 @@ export const DIAGRAMS: Record<string, DiagramSpec> = {
 
   threat: {
     stages: [
-      { id: 'loop', label: 'Agent reasoning loop', accent: true },
-      { id: 'controls', label: 'Zero-trust controls', accent: true },
+      {
+        id: 'loop',
+        label: 'Agent reasoning loop',
+        accent: true,
+        detail: 'The surface classic application security never had to model.',
+      },
+      {
+        id: 'controls',
+        label: 'Zero-trust controls',
+        accent: true,
+        detail: 'Each attack path mapped to MITRE ATT&CK and answered with a specific control.',
+      },
     ],
     branches: [
       { from: 'loop', label: 'Prompt injection' },
@@ -35,28 +68,81 @@ export const DIAGRAMS: Record<string, DiagramSpec> = {
     alt: 'The agent reasoning loop exposes three attack surfaces — prompt injection, tool abuse and credential theft — each of which is answered by zero-trust controls.',
   },
 
-  retrieval: {
+  ragflow: {
     stages: [
-      { id: 'query', label: 'Query' },
-      { id: 'rewrite', label: 'Rewrite' },
-      { id: 'hybrid', label: 'Hybrid search', accent: true },
-      { id: 'rerank', label: 'Rerank' },
-      { id: 'assemble', label: 'Assemble' },
+      { id: 'pdf', label: 'PDF report' },
+      {
+        id: 'chunk',
+        label: 'Chunk 800/200',
+        detail: '800-character chunks with 200 of overlap, tuned against the report format.',
+      },
+      { id: 'embed', label: 'Embed' },
+      {
+        id: 'store',
+        label: 'ChromaDB',
+        accent: true,
+        detail:
+          'Where the two graphs meet. Ingestion writes here, the query graph reads — so documents can be re-indexed without touching the query path.',
+      },
+      { id: 'retrieve', label: 'Retrieve top-5' },
+      {
+        id: 'respond',
+        label: 'Response agent',
+        accent: true,
+        gate: true,
+        detail:
+          'Attaches a confidence score to every answer, and logs the full node execution to SQLite for the Grafana dashboards.',
+      },
     ],
-    branches: [{ from: 'hybrid', label: 'Vector store' }],
-    caption: 'accuracy comes from these stages, not from a larger model',
-    alt: 'Retrieval pipeline: a query is rewritten, run through hybrid dense-plus-keyword search against a vector store, reranked, and then assembled into the context window.',
+    branches: [
+      { from: 'store', label: 'Question → embed' },
+      { from: 'respond', label: 'SQLite → Grafana' },
+    ],
+    caption: 'two StateGraphs — ingestion and query — meeting at the vector store',
+    alt: 'Two LangGraph StateGraphs. The ingestion graph extracts a PDF, chunks it at 800 characters with 200 overlap, embeds and stores it in ChromaDB. The query graph embeds the question, retrieves the top five chunks, and passes them to a response agent that scores confidence and logs execution to SQLite and Grafana.',
   },
 
   classify: {
     stages: [
       { id: 'records', label: '100k+ records' },
       { id: 'classifier', label: 'Classifier', accent: true },
-      { id: 'confidence', label: 'Confidence', accent: true, gate: true },
+      {
+        id: 'confidence',
+        label: 'Confidence',
+        accent: true,
+        gate: true,
+        detail:
+          'Evaluated against a labelled set before anything ran at volume. Low-confidence cases were routed to a human rather than guessed.',
+      },
       { id: 'domains', label: '30+ issue domains' },
     ],
     branches: [{ from: 'confidence', label: 'Human review', reject: true }],
     caption: 'low-confidence cases were flagged, not guessed',
     alt: 'Classification pipeline: 100,000+ records pass through a classifier into a confidence check, which either routes them to one of 30+ issue domains or flags them for human review.',
+  },
+
+  extract: {
+    stages: [
+      { id: 'doc', label: 'Loan agreement' },
+      { id: 'parse', label: 'Parse' },
+      {
+        id: 'extract',
+        label: 'Extract terms',
+        accent: true,
+        detail: 'Structured terms pulled out of the agreement, rather than a prose summary.',
+      },
+      {
+        id: 'risk',
+        label: 'Risk classify',
+        accent: true,
+        gate: true,
+        detail:
+          'Clauses scored against a risk taxonomy. The ones carrying real exposure are surfaced explicitly instead of being buried in a summary nobody finishes reading.',
+      },
+      { id: 'out', label: 'Structured terms' },
+    ],
+    branches: [{ from: 'risk', label: 'Flagged for review', reject: true }],
+    caption: 'risk clauses are surfaced, not summarised away',
+    alt: 'Contract pipeline: a loan agreement is parsed, its terms extracted, and clauses classified against a risk taxonomy — passing terms emerge structured while risky clauses are flagged for human review.',
   },
 }

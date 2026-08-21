@@ -1,5 +1,6 @@
 import { SkipLink } from './chrome/SkipLink'
 import { SiteHeader } from './chrome/SiteHeader'
+import { ScrollProgress } from './chrome/ScrollProgress'
 import { Footer } from './chrome/Footer'
 import { Hero } from './sections/Hero'
 import { Metrics } from './sections/Metrics'
@@ -20,6 +21,7 @@ export default function App() {
   return (
     <>
       <SkipLink />
+      <ScrollProgress />
       <SiteHeader />
 
       <main className="bg-ink">

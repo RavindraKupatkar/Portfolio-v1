@@ -2,9 +2,12 @@ import { ArrowRight, Download, Mail } from 'lucide-react'
 import { GithubMark, LinkedInMark } from '../primitives/icons/BrandIcons'
 import { Section, Container, Eyebrow } from '../primitives/Layout'
 import { RevealHeading } from '../motion/RevealHeading'
+import { useMagnetic } from '../lib/usePointerFx'
 import { SITE, LINKS } from '../content/site'
 
 export function Contact() {
+  const emailRef = useMagnetic<HTMLAnchorElement>()
+
   return (
     <Section id="contact">
       <Container>
@@ -27,8 +30,9 @@ export function Contact() {
 
           <div className="mt-(--spacing-2xs) flex flex-wrap items-center justify-center gap-(--spacing-2xs)">
             <a
+              ref={emailRef}
               href={`mailto:${LINKS.email}`}
-              className="group flex items-center gap-(--spacing-2xs) rounded-(--radius-pill) bg-cream py-[0.35rem] pl-(--spacing-s) pr-[0.35rem] text-sm font-bold text-ink transition-all hover:gap-(--spacing-xs)"
+              className="group flex items-center gap-(--spacing-2xs) rounded-(--radius-pill) bg-cream py-[0.35rem] pl-(--spacing-s) pr-[0.35rem] text-sm font-bold text-ink transition-[gap] hover:gap-(--spacing-xs)"
             >
               {LINKS.email}
               <span className="flex size-9 items-center justify-center rounded-(--radius-pill) bg-ink text-cream transition-transform group-hover:scale-110">

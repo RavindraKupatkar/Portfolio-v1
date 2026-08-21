@@ -1,5 +1,5 @@
 import { Section, Container, Pill } from '../primitives/Layout'
-import { RevealHeading } from '../motion/RevealHeading'
+import { DecodeHeading } from '../motion/DecodeHeading'
 import { Reveal } from '../motion/Reveal'
 import { SKILLS } from '../content/skills'
 
@@ -7,7 +7,7 @@ export function Skills() {
   return (
     <Section id="skills" noise>
       <Container>
-        <RevealHeading
+        <DecodeHeading
           as="h2"
           size="3xl"
           segments={[{ text: 'The stack, grouped by what it actually does.', className: 'text-fg' }]}

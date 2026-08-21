@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react'
 import { Section, Container } from '../primitives/Layout'
-import { RevealHeading } from '../motion/RevealHeading'
+import { DecodeHeading } from '../motion/DecodeHeading'
 import { Reveal } from '../motion/Reveal'
 import { EXPERIENCE } from '../content/experience'
 
@@ -8,7 +8,7 @@ export function Experience() {
   return (
     <Section id="experience">
       <Container>
-        <RevealHeading
+        <DecodeHeading
           as="h2"
           size="3xl"
           segments={[
