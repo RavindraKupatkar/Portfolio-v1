@@ -3,6 +3,8 @@ import type { CSSProperties } from 'react'
 import { cn } from '../lib/cn'
 import { observeReveal } from '../lib/reveal'
 import { DIAGRAMS } from '../content/diagrams'
+import { LiveTrace } from './LiveTrace'
+import { useTrace } from '../lib/useTrace'
 import type { DiagramStage } from '../types/content'
 
 /**
@@ -32,19 +34,22 @@ function StageNode({
   open,
   onToggle,
   panelId,
+  live,
 }: {
   stage: DiagramStage
   index: number
   open: boolean
   onToggle: () => void
   panelId: string
+  live?: 'run' | 'pass' | 'reject'
 }) {
   const classes = cn(
     'diagram-node',
     stage.accent && 'is-accent',
     stage.gate && 'is-gate',
     stage.detail && 'is-interactive',
-    open && 'is-open'
+    open && 'is-open',
+    live && `is-live-${live}`
   )
   const style = { '--i': index } as CSSProperties
 
@@ -76,11 +81,25 @@ export function Diagram({ kind }: { kind: string }) {
   const [openId, setOpenId] = useState<string | null>(null)
   const spec = DIAGRAMS[kind]
 
+  const { index, paused, toggle, reduced } = useTrace(spec?.trace, ref)
+
   useEffect(() => observeReveal(ref.current), [])
 
   if (!spec) return null
 
   const openStage = spec.stages.find((s) => s.id === openId)
+
+  /*
+   * Latest status per node from the steps executed so far. A node keeps the
+   * status of its most recent step, so the gate correctly shows `reject` while
+   * the redact branch runs, then flips to `pass` on the retry.
+   */
+  const liveStatus = new Map<string, 'run' | 'pass' | 'reject'>()
+  if (spec.trace) {
+    for (const step of spec.trace.steps.slice(0, Math.max(index + 1, 0))) {
+      liveStatus.set(step.node, step.status)
+    }
+  }
 
   return (
     <figure ref={ref} className="diagram m-0">
@@ -103,6 +122,7 @@ export function Diagram({ kind }: { kind: string }) {
                   open={openId === stage.id}
                   onToggle={() => setOpenId(openId === stage.id ? null : stage.id)}
                   panelId={`${kind}-detail`}
+                  live={liveStatus.get(stage.id)}
                 />
 
                 {branches.length > 0 && (
@@ -110,7 +130,11 @@ export function Diagram({ kind }: { kind: string }) {
                     {branches.map((branch) => (
                       <li
                         key={branch.label}
-                        className={cn('diagram-branch', branch.reject && 'is-reject')}
+                        className={cn(
+                          'diagram-branch',
+                          branch.reject && 'is-reject',
+                          branch.id && liveStatus.get(branch.id) && `is-live-${liveStatus.get(branch.id)}`
+                        )}
                       >
                         {branch.label}
                       </li>
@@ -131,6 +155,10 @@ export function Diagram({ kind }: { kind: string }) {
       <div id={`${kind}-detail`} className="diagram-detail" data-open={openStage ? 'true' : undefined}>
         <p>{openStage?.detail}</p>
       </div>
+
+      {spec.trace && (
+        <LiveTrace spec={spec} index={index} paused={paused} onToggle={toggle} reduced={reduced} />
+      )}
 
       <figcaption className="mt-(--spacing-s) font-mono text-2xs text-fg-faint">
         {spec.caption}

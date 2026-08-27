@@ -35,13 +35,42 @@ export type DiagramBranch = {
   /** id of the stage this hangs off */
   from: string
   label: string
+  /** Optional own id, so a live trace can target this branch as a step. */
+  id?: string
   /** A rejection / fallback path rather than the happy path */
   reject?: boolean
+}
+
+/**
+ * One step in a replayable trace.
+ *
+ * `node` is a stage id or a branch id. `status` drives the visual state:
+ * running (in flight), pass (released), reject (the gate saying no).
+ */
+export type TraceStep = {
+  node: string
+  status: 'run' | 'pass' | 'reject'
+  /** The line written to the trace log as this step executes. */
+  log: string
+  /** Milliseconds this step holds before the next one. */
+  ms?: number
+}
+
+export type DiagramTrace = {
+  /**
+   * Shown verbatim above the trace. This is a fabricated example, and it says
+   * so on screen — nothing here is taken from a client system.
+   */
+  disclaimer: string
+  query: string
+  steps: TraceStep[]
 }
 
 export type DiagramSpec = {
   stages: DiagramStage[]
   branches: DiagramBranch[]
+  /** When present the schematic renders as a looping, pausable live trace. */
+  trace?: DiagramTrace
   caption: string
   /** Accessible description of what the schematic shows */
   alt: string

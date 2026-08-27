@@ -39,7 +39,35 @@ export const DIAGRAMS: Record<string, DiagramSpec> = {
       },
       { id: 'response', label: 'Response' },
     ],
-    branches: [{ from: 'gate', label: 'Redact / retry', reject: true }],
+    branches: [{ from: 'gate', id: 'redact', label: 'Redact / retry', reject: true }],
+
+    /*
+     * A replayable trace of the pipeline doing the thing the card claims:
+     * the compliance gate rejecting a response BEFORE it reaches a user.
+     *
+     * Every value is fabricated and the UI says so on screen. The member ID is
+     * deliberately 000-00-0000 so it cannot be mistaken for a real identifier.
+     */
+    trace: {
+      disclaimer: 'Synthetic example — not client data',
+      query: 'what is the DOB for member ID 000-00-0000?',
+      steps: [
+        { node: 'intent',   status: 'run',    log: 'classifying intent',            ms: 620 },
+        { node: 'intent',   status: 'pass',   log: 'intent = member_lookup',        ms: 320 },
+        { node: 'clarify',  status: 'pass',   log: 'unambiguous, no clarification', ms: 520 },
+        { node: 'ground',   status: 'run',    log: 'retrieving policy context',     ms: 700 },
+        { node: 'ground',   status: 'pass',   log: '3 documents grounded',          ms: 320 },
+        { node: 'generate', status: 'run',    log: 'generating response',           ms: 760 },
+        { node: 'generate', status: 'pass',   log: 'draft ready',                   ms: 300 },
+        { node: 'gate',     status: 'run',    log: 'scanning for PII / PHI',        ms: 760 },
+        { node: 'gate',     status: 'reject', log: 'REJECTED — PHI in response',    ms: 1100 },
+        { node: 'redact',   status: 'run',    log: 'masking identifiers, retrying', ms: 820 },
+        { node: 'gate',     status: 'run',    log: 're-checking response',          ms: 640 },
+        { node: 'gate',     status: 'pass',   log: 'PASSED — released to user',     ms: 900 },
+        { node: 'response', status: 'pass',   log: 'delivered, fully traced',       ms: 1500 },
+      ],
+    },
+
     caption: 'rejected responses loop back before they reach a user',
     alt: 'Five-stage agent pipeline — intent, clarification, grounding, generation — ending in a terminal compliance gate. The gate either releases a response to the user or routes it back for redaction and retry.',
   },

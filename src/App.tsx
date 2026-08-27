@@ -6,6 +6,7 @@ import { Hero } from './sections/Hero'
 import { Metrics } from './sections/Metrics'
 import { About } from './sections/About'
 import { Projects } from './sections/Projects'
+import { PullQuote } from './sections/PullQuote'
 import { Experience } from './sections/Experience'
 import { Skills } from './sections/Skills'
 import { Notes } from './sections/Notes'
@@ -29,6 +30,7 @@ export default function App() {
         <Metrics />
         <About />
         <Projects />
+        <PullQuote />
         <Experience />
         <Skills />
         <Notes />
