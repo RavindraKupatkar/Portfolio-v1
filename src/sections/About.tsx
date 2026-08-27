@@ -32,7 +32,7 @@ export function About() {
                 { text: 'I am Ravindra Kupatkar,', className: 'text-fg' },
                 { text: 'an agentic AI engineer.', className: 'font-serif italic text-fg' },
                 {
-                  text: 'I build systems that survive the audit, the attacker and the deadline — not two out of three.',
+                  text: 'Built it — multi-agent systems for banks, pharma and automotive. Broke it — red-teaming agentic AI as independent research. Now I decide what’s allowed to ship.',
                   className: 'text-fg',
                 },
               ]}
