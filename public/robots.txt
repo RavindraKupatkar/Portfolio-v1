@@ -13,4 +13,4 @@ Allow: /
 User-agent: PerplexityBot
 Allow: /
 
-Sitemap: https://ravindra-portfolio-v1.vercel.app/sitemap.xml
+Sitemap: https://ravindra-portfolio-v1.web.app/sitemap.xml

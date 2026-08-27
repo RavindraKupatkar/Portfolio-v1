@@ -19,7 +19,7 @@ export const SITE = {
   tagline: 'Multi-agent systems, evaluation, guardrails',
   location: 'Kuala Lumpur, Malaysia',
   timezone: 'UTC+8',
-  url: 'https://ravindra-portfolio-v1.vercel.app',
+  url: 'https://ravindra-portfolio-v1.web.app',
   intro: 'Built it. Broke it. Now I decide if it ships.',
   availability: 'Open to senior & lead roles',
   availabilityDetail: 'Open to relocation and remote. Kuala Lumpur based, one month notice.',

@@ -11,6 +11,9 @@ dist-ssg/
 
 # Deploy
 .vercel/
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
 
 # Editor / OS
 .DS_Store
