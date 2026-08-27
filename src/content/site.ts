@@ -19,11 +19,11 @@ export const SITE = {
   tagline: 'Multi-agent systems, evaluation, guardrails',
   location: 'Kuala Lumpur, Malaysia',
   timezone: 'UTC+8',
-  url: 'https://ravindrakupatkar.com',
+  url: 'https://ravindra-portfolio-v1.vercel.app',
   intro:
     'I build multi-agent LLM systems for banks and regulated industries, and I own the part most teams skip — proving the agent behaves before it ships.',
   availability: 'Open to senior & lead roles',
-  availabilityDetail: 'Europe, India, APAC or remote. Kuala Lumpur based, one month notice.',
+  availabilityDetail: 'Open to relocation and remote. Kuala Lumpur based, one month notice.',
 } as const
 
 export const LINKS = {
