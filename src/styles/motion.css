@@ -203,7 +203,7 @@
   position: fixed;
   inset-block-start: 0;
   inset-inline: 0;
-  z-index: 60;
+  z-index: var(--z-overlay);
   block-size: 2px;
   pointer-events: none;
 }
@@ -302,7 +302,7 @@
 
   .spotlight > * {
     position: relative;
-    z-index: 1;
+    z-index: var(--z-base);
   }
 }
 

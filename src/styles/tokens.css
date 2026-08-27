@@ -165,4 +165,17 @@
   --radius-pill: 999rem;
 
   --header-h: 3.5rem;
+
+  /* --------------------------------------------------------------------- */
+  /*  STACKING                                                             */
+  /* --------------------------------------------------------------------- */
+  /*  A declared scale. Ad-hoc z-index values are how stacking-context bugs
+   *  start: someone needs "above that thing" and reaches for a bigger number.
+   *  Every layer in the app maps to one of these five. */
+  --z-base: 1;
+  --z-raised: 10;      /* content lifted within its own section */
+  --z-sticky: 20;      /* sticky/absolute chrome inside a section (video control) */
+  --z-header: 50;      /* the fixed site header */
+  --z-overlay: 60;     /* progress rail, drawer backdrop */
+  --z-top: 100;        /* skip link — must clear everything */
 }

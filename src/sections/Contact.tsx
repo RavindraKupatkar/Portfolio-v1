@@ -54,7 +54,7 @@ export function Contact() {
               <a
                 href={`mailto:${LINKS.email}`}
                 aria-label="Email"
-                className="block text-fg-subtle transition-colors hover:text-fg"
+                className="block p-(--spacing-2xs) -m-(--spacing-2xs) text-fg-subtle transition-colors hover:text-fg"
               >
                 <Mail size={19} aria-hidden="true" />
               </a>
@@ -65,7 +65,7 @@ export function Contact() {
                 target="_blank"
                 rel="noreferrer"
                 aria-label="LinkedIn"
-                className="block text-fg-subtle transition-colors hover:text-fg"
+                className="block p-(--spacing-2xs) -m-(--spacing-2xs) text-fg-subtle transition-colors hover:text-fg"
               >
                 <LinkedInMark size={19} />
               </a>
@@ -76,7 +76,7 @@ export function Contact() {
                 target="_blank"
                 rel="noreferrer"
                 aria-label="GitHub"
-                className="block text-fg-subtle transition-colors hover:text-fg"
+                className="block p-(--spacing-2xs) -m-(--spacing-2xs) text-fg-subtle transition-colors hover:text-fg"
               >
                 <GithubMark size={19} />
               </a>

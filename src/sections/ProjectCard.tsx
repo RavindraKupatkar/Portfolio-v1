@@ -78,7 +78,7 @@ export function ProjectCard({ project }: { project: Project }) {
                     href={links.repo}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center gap-(--spacing-3xs) text-xs text-fg-muted underline underline-offset-4 transition-colors hover:text-fg"
+                    className="flex items-center gap-(--spacing-3xs) py-(--spacing-3xs) -my-(--spacing-3xs) text-xs text-fg-muted underline underline-offset-4 transition-colors hover:text-fg"
                   >
                     <GithubMark size={14} /> Source
                   </a>
@@ -88,7 +88,7 @@ export function ProjectCard({ project }: { project: Project }) {
                     href={links.demo}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center gap-(--spacing-3xs) text-xs text-fg-muted underline underline-offset-4 transition-colors hover:text-fg"
+                    className="flex items-center gap-(--spacing-3xs) py-(--spacing-3xs) -my-(--spacing-3xs) text-xs text-fg-muted underline underline-offset-4 transition-colors hover:text-fg"
                   >
                     <ExternalLink size={14} aria-hidden="true" /> Live demo
                   </a>
@@ -98,7 +98,7 @@ export function ProjectCard({ project }: { project: Project }) {
                     href={links.writeup}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center gap-(--spacing-3xs) text-xs text-fg-muted underline underline-offset-4 transition-colors hover:text-fg"
+                    className="flex items-center gap-(--spacing-3xs) py-(--spacing-3xs) -my-(--spacing-3xs) text-xs text-fg-muted underline underline-offset-4 transition-colors hover:text-fg"
                   >
                     <ExternalLink size={14} aria-hidden="true" /> Write-up
                   </a>

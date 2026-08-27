@@ -20,7 +20,7 @@ export function VideoControl({ paused, onToggle }: { paused: boolean; onToggle: 
       onClick={onToggle}
       aria-pressed={paused}
       aria-label={paused ? 'Play background video' : 'Pause background video'}
-      className="absolute bottom-(--spacing-2xs) right-(--spacing-2xs) z-20 flex size-8 items-center justify-center rounded-(--radius-pill) border border-cream/25 bg-ink/45 text-cream backdrop-blur-sm transition-colors hover:bg-ink/70"
+      className="absolute bottom-(--spacing-2xs) right-(--spacing-2xs) z-(--z-sticky) flex size-8 items-center justify-center rounded-(--radius-pill) border border-cream/25 bg-ink/45 text-cream backdrop-blur-sm transition-colors hover:bg-ink/70"
     >
       {paused ? <Play size={13} aria-hidden="true" /> : <Pause size={13} aria-hidden="true" />}
     </button>

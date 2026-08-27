@@ -23,22 +23,16 @@ export function Section({
   children,
   className,
   noise = false,
-  deferred = true,
 }: {
   id?: string
   children: ReactNode
   className?: string
   noise?: boolean
-  deferred?: boolean
 }) {
   return (
     <section
       id={id}
-      className={cn(
-        'relative px-(--spacing-gutter) py-(--spacing-section)',
-        deferred && 'deferred',
-        className
-      )}
+      className={cn('relative px-(--spacing-gutter) py-(--spacing-section)', className)}
     >
       {noise && (
         <div className="bg-noise pointer-events-none absolute inset-0 opacity-[0.15]" aria-hidden="true" />

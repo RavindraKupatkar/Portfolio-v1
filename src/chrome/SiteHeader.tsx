@@ -53,7 +53,7 @@ export function SiteHeader() {
       */}
       <header
         className={cn(
-          'fixed inset-x-0 top-0 z-50 flex justify-center transition-colors duration-300',
+          'fixed inset-x-0 top-0 z-(--z-header) flex justify-center transition-colors duration-300',
           stuck && 'bg-ink/85 backdrop-blur-md'
         )}
       >
@@ -63,7 +63,9 @@ export function SiteHeader() {
         >
           <a
             href="#top"
-            className="font-mono text-2xs uppercase tracking-[0.2em] text-fg-muted transition-colors hover:text-fg"
+            /* py/-my expands the hit area to clear WCAG 2.5.8 (24px) without
+               moving anything visually — the text sits exactly where it did. */
+            className="font-mono text-2xs uppercase tracking-[0.2em] text-fg-muted transition-colors hover:text-fg py-(--spacing-2xs) -my-(--spacing-2xs)"
           >
             {SITE.firstName}
           </a>
@@ -79,6 +81,8 @@ export function SiteHeader() {
                     aria-current={isActive ? 'true' : undefined}
                     className={cn(
                       'font-mono text-2xs uppercase tracking-[0.16em] transition-colors',
+                      // Hit area only — see the home link above (WCAG 2.5.8).
+                      'py-(--spacing-2xs) -my-(--spacing-2xs)',
                       // Hover AND focus-visible, in CSS. The old version wrote
                       // .style.color in onMouseEnter, so keyboard focus never
                       // triggered it at all (WCAG 2.4.7).

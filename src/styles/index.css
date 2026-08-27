@@ -39,22 +39,3 @@
 @utility measure-narrow {
   max-inline-size: var(--container-narrow);
 }
-
-/**
- * Below-the-fold sections skip layout/paint until they are near the viewport.
- * Meaningful initial-render saving on mobile; feeds the LCP/INP budget.
- *
- * Disabled for print: `content-visibility: auto` leaves off-screen sections
- * unrendered, so "Save as PDF" would emit blank pages for most of the site —
- * which matters for a portfolio someone may well print.
- */
-@utility deferred {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 40rem;
-}
-
-@media print {
-  .deferred {
-    content-visibility: visible;
-  }
-}
