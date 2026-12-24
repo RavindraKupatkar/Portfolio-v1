@@ -1,4 +1,4 @@
-/* The first screen. html.opening is on while the crew is still carrying things in. */
+/* The first screen. html.opening is on while the crew is still typing the name. */
 /* Every rule stays inside the first screen. :where keeps each at its own specificity, the scope adds none. */
 :where(#top) {
   /* row 1 is the first screen: the film and the crew stay in it, the four words may add a row below */
@@ -21,7 +21,7 @@
   .sky video { max-width: none; object-fit: cover; opacity: 0; }
   .sky video.on { opacity: 1; }
   .drawn { opacity: 0; }
-  .opening & .drawn, .shapes, .wipe, .wipe > svg, .seg, .pen, .sp { will-change: transform, opacity; }
+  .opening & .drawn, .shapes, .wipe, .wipe > svg, .kb, .sp { will-change: transform, opacity; }
   .wipe { overflow: hidden; }
   .sky, .stage, .letters { grid-row: 1 / 2; grid-column: 1; }
   .shade { background: linear-gradient(90deg, rgb(18 12 10 / 0.72), rgb(18 12 10 / 0.35) 45%, rgb(18 12 10 / 0) 70%), linear-gradient(0deg, #130f0d 0, rgb(19 15 13 / 0.55) 45%, rgb(19 15 13 / 0) 68%); }
@@ -44,19 +44,26 @@
   .proofs span { display: block; margin-top: 10px; font-size: 14px; line-height: 1.45; color: #e9d9c2; text-wrap: pretty; }
 
   .opening &.hero h1 { color: transparent; -webkit-text-stroke: 1.4px var(--color-cream); text-shadow: none; }
-  .opening &.hero .btn:not(.done) { border-style: dashed; background: rgb(20 14 12 / 0.5); color: var(--color-cream); }
-  .opening &.hero .btn.go:not(.done) { border-color: var(--color-gold); }
+  .opening & :is(.role, .say, .where, .actions, .proofs) { opacity: 0; } /* the keyboard has their place */
   .opening & .mate { visibility: hidden; }
 
   .stage, .letters { overflow: hidden; pointer-events: none; }
   .stage { z-index: 3; }
   .letters { z-index: 2; text-shadow: none; }
-  .seg, .pen, .sp { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-  .seg { background: #ffe9c4; }
-  .pen { width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: #ffd36b; }
+  .sp { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
   .sp > svg { width: 1px; height: 1px; overflow: visible; }
   .ltr { position: absolute; left: 0; top: 0; transform-origin: 50% 76.5%; white-space: pre; font-weight: 800; letter-spacing: -0.015em; will-change: transform; }
-  &.hero .ghostbtn { position: absolute; left: 0; top: 0; margin: 0; }
+  .ltr.fly { color: #ffd36b; text-shadow: -2px 0 #2b1730, 2px 0 #2b1730, 0 -2px #2b1730, 0 3px #2b1730; }
+
+  /* the keyboard the name is typed on, in the outline style of the crew */
+  .kb { position: absolute; box-sizing: border-box; border-radius: 14px; background: #4b3f3c; box-shadow: 0 0 0 2px #2b1730, 0 7px 0 2px #2b1730; line-height: 1.1; }
+  .key { position: absolute; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; padding-bottom: 0.12em; border: 2px solid #2b1730; border-radius: 0.35em; background: #fff1da; box-shadow: 0 4px 0 #2b1730; color: #2b1730; font-weight: 800; white-space: nowrap; }
+  .key.spare { background: #8f817b; color: #2b1730; }
+  .key.back { background: #ffb4a4; font-size: 0.75em; }
+  .key.enter { background: #ffd36b; }
+  .key.lit { background: #ffd36b; }
+  .key.enter.lit { background: #fff0b8; }
+  .key.bad.lit { background: #ff4d5e; color: #fff; }
 
   /* the crew who stay: a zero-size point at the seat or floor, the drawing hangs from it */
   .mate { position: absolute; z-index: 4; width: 0; height: 0; text-shadow: none; }
@@ -131,6 +138,7 @@
   }
   @media print {
     .ctrl, .stage, .letters, .sky { display: none; }
+    .opening & :is(.role, .say, .where, .actions, .proofs) { opacity: 1 !important; }
     &.hero { grid-template-rows: auto auto; background: none; color: var(--color-ink); }
     .proofs { position: static; width: auto; margin: 0 24px 24px 22px; text-shadow: none; }
     .proofs span { color: var(--color-ink); }

@@ -7,7 +7,7 @@ export type Pose = {
   nod?: number
   sit?: boolean
   noProp?: boolean
-  arms?: 'up' | 'point' | 'hang' | 'cheer' | 'type'
+  arms?: 'up' | 'point' | 'cheer' | 'type'
 }
 
 // [colour, shade]
@@ -173,7 +173,6 @@ function limbs(id: CrewId, o: Pose): Attrs {
   let right = [13 + sw, -18]
   if (o.arms === 'up') [left, right] = [[-16, -53], [16, -53]]
   if (o.arms === 'point') right = [29, -33]
-  if (o.arms === 'hang') left = [-9, -60]
   if (o.arms === 'cheer') [left, right] = [[-17, -45], [18, -46]]
   if (o.arms === 'type') [left, right] = [[6, -14], [16, -14]]
   for (const [k, side, [x, y]] of [['L', -1, left], ['R', 1, right]] as const) {
@@ -259,7 +258,7 @@ export function createRig(g: SVGGElement, id: CrewId, sit = false): (pose?: Pose
   }
 }
 
-/* How far a standing character's head sits from the standard height, for whatever it holds up or hangs from. */
+/* How far a standing character's head sits from the standard height, for whatever it holds up. */
 export function lift(id: CrewId): number {
   const [, h, leg] = SHAPES[LOOK[id][1]]
   return 13 - leg - (h - 1) * 18

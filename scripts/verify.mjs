@@ -202,6 +202,37 @@ task('Opening: plays once, then Skip, Replay, Escape', async ({ open, ok }) => {
   ok(finished(await state(page)), 'film is visible again after a full Replay')
 })
 
+task('Opening: each letter is typed, the wrong one is corrected', async ({ open, ok }) => {
+  const page = await open({
+    init: () => {
+      // what the name says, read from the letters that have come to rest on the heading
+      window.read = []
+      const look = () => {
+        requestAnimationFrame(look)
+        const h = document.querySelector('#top h1')?.getBoundingClientRect()
+        if (!h) return
+        const text = [...document.querySelectorAll('.letters .ltr:not(.fly)')]
+          .filter((e) => e.style.opacity !== '0')
+          .map((e) => ({ c: e.textContent, r: e.getBoundingClientRect() }))
+          .filter(({ r }) => r.top + r.height / 2 > h.top && r.top + r.height / 2 < h.bottom)
+          .sort((a, b) => (Math.abs(a.r.top - b.r.top) > a.r.height / 2 ? a.r.top - b.r.top : a.r.left - b.r.left))
+          .map(({ c }) => c)
+          .join('')
+        if (text && window.read.at(-1) !== text) window.read.push(text)
+      }
+      requestAnimationFrame(look)
+    },
+  })
+  await ended(page, 20000)
+  const read = await page.evaluate(() => window.read)
+  const typed = Array.from('RavindraKupatka', (_, i) => 'RavindraKupatka'.slice(0, i + 1))
+  const missed = typed.filter((part) => !read.includes(part))
+  ok(!missed.length, 'the name is typed one letter at a time', missed.slice(0, 4).join(' '))
+  const wrong = read.indexOf('RavindraKupatkaz')
+  ok(wrong >= 0, 'the wrong letter lands in the name first', read.slice(-4).join(' '))
+  ok(wrong >= 0 && read.at(-1) === 'RavindraKupatkar', 'at the end of typing the name reads "Ravindra Kupatkar"', read.at(-1))
+})
+
 task('Opening: Pause and Play', async ({ open, ok }) => {
   const page = await open()
   await started(page)
@@ -230,6 +261,13 @@ task('Opening: "See the work" pressed while it plays', async ({ open, ok }) => {
   ok(finished(await state(page)), 'the opening ends')
   await page.waitForFunction(() => Math.abs(one('#map').getBoundingClientRect().top - 56) < 4)
   ok(page.url().endsWith('#map'), 'the page goes to #map')
+})
+
+task('Opening: a link reached by keyboard', async ({ open, ok }) => {
+  const page = await open()
+  await started(page)
+  await page.focus('.actions .btn:not(.go)')
+  ok(finished(await state(page)) && (await page.evaluate(() => getComputedStyle(one('#top .actions')).opacity)) === '1', 'ends the opening, so the link can be seen')
 })
 
 task('Opening: slow connection, the script arrives after 2.5 s', async ({ open, ok }) => {
