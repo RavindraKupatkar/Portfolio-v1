@@ -471,6 +471,14 @@ task('RHB demo: switching customer during a run', async ({ open, ok }) => {
   ok(gate === CASES[2] && (await gateClass(page)) === CASES[2], 'the result belongs to the customer now selected', gate)
 })
 
+task('RHB: the production loop, told without figures', async ({ open, ok }) => {
+  const page = await open({ path: '#rhb', init: seen })
+  const { items, text } = await page.evaluate(() => ({ items: all('#rhb-live li').length, text: one('#rhb-live').textContent }))
+  ok(items === 5, 'five stations', String(items))
+  ok(['Hallucination rate', 'Success rate', 'Failure rate'].every((r) => text.includes(r)), 'the three rates are named')
+  ok(!/[\d%]/.test(text), 'no digit and no percent sign', text.match(/[\d%]/)?.[0])
+})
+
 task('CortexIQ: the two waits', async ({ open, ok }) => {
   const page = await open({ path: '#cortexiq' })
   await page.waitForSelector('#cortexiq .play-btn:visible')

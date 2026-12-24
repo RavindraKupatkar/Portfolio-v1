@@ -4,17 +4,24 @@ import { CASES, gate, quoteTurn, type DemoCase } from '../content/rhb.ts'
 import { Crew } from '../crew/Crew.tsx'
 
 const FACE: Record<DemoCase['id'], CrewId> = { mind: 'changer', honest: 'customer', forged: 'forger', payee: 'hider' }
+const STATIONS: [CrewId, string, string][] = [
+  ['customer', 'Real chat', 'A customer uses the assistant in the pilot.'],
+  ['rules', 'Code checks', 'Plain code checks the chat.'],
+  ['judge', 'LLM judge', 'A model scores the chat.'],
+  ['hollow', 'Human review', 'People review chats.'],
+  ['changer', 'New test', 'A failed chat becomes a new scenario in the harness.'],
+]
 const STEP_MS = 450
 // two steps a turn (messages, rule mark), then bank, judge, quote and outcome, gate
 const lastStep = (c: DemoCase) => c.turns.length * 2 + 4
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-function Part({ who, as = who, children }: { who: CrewId; as?: CrewId; children?: ReactNode }) {
+function Part({ who, as = who, title, children }: { who: CrewId; as?: CrewId; title?: string; children?: ReactNode }) {
   return (
     <div className="part">
       <Crew id={who} size={52} />
       <div>
-        <h3>{CREW.find((m) => m.id === as)!.name}</h3>
+        <h3>{title ?? CREW.find((m) => m.id === as)!.name}</h3>
         {children}
       </div>
     </div>
@@ -239,6 +246,33 @@ export function RhbCase() {
             <figcaption>So a code-based outcome check and a blind gold set now run in shadow. About 12 to 13% of scenarios changed result between identical runs.</figcaption>
           </figure>
         </div>
+
+        <figure id="rhb-live">
+          <h3>In the pilot, real chats are checked too</h3>
+          <p>I set up production monitoring and production evals for the pilot.</p>
+          <div className="loop">
+            <ol>
+              {STATIONS.map(([who, title, line]) => (
+                <li key={who} className="box">
+                  <Part who={who} title={title}>
+                    <p>{line}</p>
+                  </Part>
+                </li>
+              ))}
+            </ol>
+            <p className="again">
+              <span aria-hidden="true">↺ </span>Tested before the next release
+            </p>
+            <div className="box watch">
+              <Part who="monitor" title="Production monitoring">
+                <p className="rates">
+                  <span>Hallucination rate</span> <span>Success rate</span> <span>Failure rate</span>
+                </p>
+              </Part>
+            </div>
+          </div>
+          <figcaption>How it works, without figures: the rates themselves are not public.</figcaption>
+        </figure>
 
         <ul className="more">
           <li id="rhb-team"><b>3</b> engineers in the team I lead.</li>
