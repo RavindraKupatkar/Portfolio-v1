@@ -8,11 +8,7 @@ export const PROJECTS: Project[] = [
     period: 'Jul 2026 to now',
     summary:
       'A chat assistant that sends transfers and pays bills, in pilot with real customers. I built the harness that tests the whole chat, up to the payment.',
-    numbers: [
-      { value: '82% to 96%+', label: 'scenario pass rate in three weeks' },
-      { value: '57', label: 'core scenarios in about 7 minutes' },
-      { value: '8', label: 'release checks before deployment' },
-    ],
+    numbers: [],
     stack: ['TypeScript', 'Azure AI Foundry', 'LLM user simulation', 'LLM-as-Judge', 'PentAGI'],
   },
   {
@@ -22,7 +18,7 @@ export const PROJECTS: Project[] = [
     period: 'Oct 2025 to Jun 2026',
     summary:
       'A pharmacy assistant with a hard stop. Every step is traced, and a final compliance gate can reject an answer.',
-    numbers: [{ value: 'about 7 s to 3 s', label: 'wait per query' }],
+    numbers: [],
     stack: ['LangGraph', 'Gemini', 'Qwen2.5-14B', 'Redis', 'Agent Lightning', 'A2A', 'Grafana'],
   },
   {

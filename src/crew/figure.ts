@@ -4,7 +4,6 @@ export type Pose = {
   ph?: number
   stride?: number
   lift?: number
-  dip?: number
   nod?: number
   sit?: boolean
   noProp?: boolean
@@ -165,7 +164,7 @@ function limbs(id: CrewId, o: Pose): Attrs {
     at['l' + k] = at['l' + k + 'o'] = { d }
     at['s' + k] = { cx: fx + 1.5, cy: fy - 2.8 }
   }
-  at.up = { transform: `translate(0 ${sitting ? 8.5 : 13 - legLen + bob + (o.dip || 0)})` }
+  at.up = { transform: `translate(0 ${sitting ? 8.5 : 13 - legLen + bob})` }
   at.head = { transform: `rotate(${o.nod || 0} 0 -28)` }
   at.prop = { style: o.noProp ? 'display:none' : '' }
 

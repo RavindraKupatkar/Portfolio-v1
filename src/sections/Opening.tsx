@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react'
-import { CREW, type CrewId } from '../content/crew'
+import { CREW } from '../content/crew'
 import { LINKS, SITE } from '../content/site'
 import { figure } from '../crew/figure'
 import { startOpening, STAY } from '../opening/opening'
 
 /* One of the five who stay. Inline, not <use>, so the idle gestures can move its parts. */
 function Mate({ id }: { id: keyof typeof STAY }) {
-  const { name, job } = CREW.find((m) => m.id === (id as CrewId))!
+  const { name, job } = CREW.find((m) => m.id === id)!
   const { sit, dir, pose } = STAY[id]
   const art = figure(id, { ...pose, sit })
   return (

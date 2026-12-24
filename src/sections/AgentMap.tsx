@@ -80,7 +80,7 @@ export function AgentMap() {
                     <path className="side" d="M-138 0L0 58v15L-138 15Z" />
                     <path className="side" d="M138 0L0 58v15L138 15Z" />
                     <path className="top" d="M0-58L138 0L0 58L-138 0Z" />
-                    <g className="icon" transform="scale(1.15)">{l.icon}</g>
+                    <g transform="scale(1.15)">{l.icon}</g>
                   </svg>
                   <Crew id={l.crew} className="on-layer" />
                 </div>

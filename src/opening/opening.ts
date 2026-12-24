@@ -16,6 +16,8 @@ const FILM = '/media/clouds.mp4'
 const END = 5
 const O = '#2b1730'
 const CREAM = '#fff1da'
+const BASELINE = 0.765 // how far down its box a letter's baseline sits
+const HEAD = 57 // head height of a standing figure, in drawing units
 
 type Span = [number, number]
 type Track = [t: number, x: number, y: number, kind?: 'walk' | 'hop'][]
@@ -121,7 +123,6 @@ export function startOpening(hero: HTMLElement): () => void {
     const ch = parseFloat(getComputedStyle(q('.copy')).getPropertyValue('--ch'))
     const s = ch / 58
     clear()
-    buttons().forEach((b) => b.classList.remove('done'))
 
     /* glyph boxes, measured from the real heading so the dropped letters sit exactly on it */
     const range = document.createRange()
@@ -132,7 +133,7 @@ export function startOpening(hero: HTMLElement): () => void {
         range.setStart(ln.firstChild!, i)
         range.setEnd(ln.firstChild!, (i += txt.length))
         const b = rel(range.getBoundingClientRect())
-        return { txt, ...b, base: b.y + b.h * 0.765 }
+        return { txt, ...b, base: b.y + b.h * BASELINE }
       })
     })
     type Glyph = (typeof glyphs)[number][number]
@@ -192,7 +193,6 @@ export function startOpening(hero: HTMLElement): () => void {
       const g = sprite('<g></g><g></g>')
       const [extra, inner] = g.firstElementChild!.children as unknown as SVGGElement[]
       g.classList.add('actor')
-      g.dataset.id = id
       const a: Actor = { ...o, id, tr, g, extra, inner, pose: createRig(inner, id), dir: o.dir ?? 1, flip: 0, ex: '' }
       actors.push(a)
       return a
@@ -209,6 +209,8 @@ export function startOpening(hero: HTMLElement): () => void {
       return n
     }
     const put = (n: HTMLElement, x: number, y: number, rot = 0, sc = 1, op = 1) => place(n, x, y, sc, rot, op)
+    /* the top of a letter that rests on a character's head */
+    const onHead = (gl: Glyph, id: CrewId, size = 1) => base2 - (HEAD - lift(id)) * s * size - gl.h * BASELINE
 
     /* one thing to watch at a time: "Ravindra" floats down, then "Kupatka" walks in, then the buttons */
     const riders: CrewId[] = ['intent', 'clarify', 'facts', 'writer']
@@ -243,7 +245,7 @@ export function startOpening(hero: HTMLElement): () => void {
       const a = actor(walkers[i], [[t0, -60, base2], [t1, x, base2, 'walk'], [out, x, base2], [exit, -70, base2, 'walk']],
         { arms: 'up', until: t1, gone: exit, noPropUntil: Infinity })
       const n = letter(gl, gl.txt)
-      const up = base2 - (57 - lift(walkers[i])) * s - gl.h * 0.765
+      const up = onHead(gl, walkers[i])
       load(n, (t) => {
         if (t < t0) return put(n, 0, 0, 0, 1, 0)
         if (t < t1) {
@@ -308,7 +310,7 @@ export function startOpening(hero: HTMLElement): () => void {
     wrong.style.textShadow = '0 0 2px #fff,0 0 14px rgba(255,60,80,.9)'
     load(wrong, (t) => {
       if (t < 1.45) return put(wrong, 0, 0, 0, 1, 0)
-      const top = base2 - (57 - lift('forger')) * s * big - lastG.h * 0.765
+      const top = onHead(lastG, 'forger', big)
       if (t < 1.98) {
         const p = at(forger.tr, t)
         return put(wrong, p.x - lastG.w / 2, top, Math.sin(p.dist / 18) * 9, 0.75)
@@ -323,7 +325,7 @@ export function startOpening(hero: HTMLElement): () => void {
     })
     load(right, (t) => {
       if (t < 2.3) return put(right, 0, 0, 0, 1, 0)
-      const top = base2 - (57 - lift('rules')) * s * big - lastG.h * 0.765
+      const top = onHead(lastG, 'rules', big)
       if (t < 2.95) {
         const p = at(checker.tr, t)
         return put(right, p.x - lastG.w / 2, top - (t > 2.82 ? fs * 0.2 * prog(t, 2.82, 2.95) : 0), 0, 0.7)
@@ -386,7 +388,7 @@ export function startOpening(hero: HTMLElement): () => void {
     const green = oval('#6ff0a8')
     const beam = sprite(`<path d="M${jx - 30 * s * big} ${base2 - 34 * s * big}L${slotX + rx + 6} ${rcy}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="2 9"/>`)
     const stampS = small ? 0.5 : 1.15
-    const stamp = sprite(`<g class="pass"><rect x="-108" y="-42" width="216" height="84" rx="14" fill="#0f3b2a" stroke="#6ff0a8" stroke-width="6"/><rect x="-99" y="-33" width="198" height="66" rx="8" fill="none" stroke="#6ff0a8" stroke-width="1.6"/><path d="M-84 1l13 14 24-30" fill="none" stroke="#6ff0a8" stroke-width="9"/><text x="24" y="14" text-anchor="middle" font-family="Almarai,sans-serif" font-weight="800" font-size="40" fill="#6ff0a8">PASS</text></g>`)
+    const stamp = sprite(`<g><rect x="-108" y="-42" width="216" height="84" rx="14" fill="#0f3b2a" stroke="#6ff0a8" stroke-width="6"/><rect x="-99" y="-33" width="198" height="66" rx="8" fill="none" stroke="#6ff0a8" stroke-width="1.6"/><path d="M-84 1l13 14 24-30" fill="none" stroke="#6ff0a8" stroke-width="9"/><text x="24" y="14" text-anchor="middle" font-family="Almarai,sans-serif" font-weight="800" font-size="40" fill="#6ff0a8">PASS</text></g>`)
 
     const shapes = drawn.querySelector<SVGSVGElement>('.shapes')!
     const wipe = el('wipe', drawn)
@@ -521,6 +523,7 @@ export function startOpening(hero: HTMLElement): () => void {
     stage.innerHTML = ''
     letters.innerHTML = ''
     drawn.querySelector('.wipe')?.remove()
+    buttons().forEach((b) => b.classList.remove('done'))
   }
 
   function finish() {
@@ -532,7 +535,6 @@ export function startOpening(hero: HTMLElement): () => void {
     hero.classList.toggle('live', mayMove())
     clear()
     drawn.style.opacity = ''
-    buttons().forEach((b) => b.classList.remove('done'))
     skipB.hidden = true
     replayB.hidden = pauseB.hidden = !mayMove()
     // a control that just went must not take the keyboard's place with it

@@ -28,7 +28,7 @@ test('no skin tone belongs to one team', () => {
     if (list.length >= 3) assert.ok(new Set(list).size >= 3, `${team}: ${list}`)
 })
 
-const POSES = [{ ph: 0.3, stride: 40, lift: 6, dip: 2, nod: 5 }, { ph: 0.8 }, ...['up', 'point', 'hang', 'cheer', 'type'].map((arms) => ({ arms }))]
+const POSES = [{ ph: 0.3, stride: 40, lift: 6, nod: 5 }, { ph: 0.8 }, ...['up', 'point', 'hang', 'cheer', 'type'].map((arms) => ({ arms }))]
 
 test('every walking and arm pose draws without "undefined" or "NaN"', () => {
   for (const { id } of CREW)

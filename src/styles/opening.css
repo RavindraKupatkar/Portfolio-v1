@@ -90,14 +90,18 @@
     &.paused * { animation-play-state: paused !important; }
   }
 
+  /* narrow or short: the name is smaller, so the seats move with its ink */
+  @media (max-width: 600px), (max-height: 500px) {
+    .m-rav, .m-judge { top: 0.09em; }
+    .m-thief { top: 0.278em; }
+  }
+
   @media (max-width: 600px) {
     .copy { --ch: 60px; --fs: 58px; padding: 64px 16px 70px 20px; }
     .where { font-size: 14px; }
     .btn { padding: 0 18px; }
     .m-monitor { left: min(calc(100% + 0.62em), calc(100vw - 20px - var(--ch) * 0.45)); }
     .m-gate { left: min(calc(100% + 26px), calc(100vw - 20px - var(--ch) * 0.45)); top: 58px; }
-    .m-rav, .m-judge { top: 0.09em; }
-    .m-thief { top: 0.278em; }
     .proofs { gap: 24px 18px; margin: -46px 16px 40px 20px; }
     .proofs b { font-size: clamp(22px, 7vw, 27px); }
   }
@@ -117,8 +121,6 @@
     .actions { margin-top: 10px; }
     .btn { height: 42px; }
     .m-gate { top: 52px; }
-    .m-rav, .m-judge { top: 0.09em; }
-    .m-thief { top: 0.278em; }
     .proofs { margin-top: 0; }
     .proofs b { font-size: 22px; }
   }
@@ -145,4 +147,3 @@
 @keyframes crew-fish { 50% { transform: rotate(-7deg); } 70% { transform: rotate(3deg); } }
 @keyframes crew-blink { 50% { opacity: 0.35; } }
 @keyframes crew-wave { 0%, 62%, 100% { transform: rotate(0); } 70%, 86% { transform: rotate(-34deg); } 78% { transform: rotate(-8deg); } }
-@media print { .site-head { display: none; } }

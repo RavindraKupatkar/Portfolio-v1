@@ -1,14 +1,6 @@
 /**
- * Prerenders the app to static HTML and injects it into dist/index.html.
- *
- * Deliberately NOT using a prerender plugin:
- *   - @prerenderer/rollup-plugin peers on rollup ^3||^4, and Vite 8 runs on
- *     Rolldown, so Rollup-plugin-based tooling is out.
- *   - react-snap is effectively unmaintained.
- *   - vike / Next are whole frameworks for what is a single route.
- *
- * One route needs no dependency at all: build an SSR bundle, call it, splice the
- * result in. Nothing extra to keep up to date.
+ * Renders the app from the SSR bundle into dist/index.html with its structured data, so that
+ * visitors and crawlers without JavaScript get the whole page. One route needs no plugin.
  */
 import { readFile, writeFile, rm } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -42,23 +34,12 @@ html = html.replace(
 
 await writeFile(htmlPath, html, 'utf8')
 
-/*
-  Stamp <lastmod> into the shipped sitemap.
-
-  Done here rather than in public/sitemap.xml because a checked-in date is a
-  date that goes stale — it would have claimed the site was last touched
-  whenever someone last remembered to edit it by hand. Build time is the one
-  moment the answer is definitionally correct.
-*/
+// <lastmod> is stamped at build time: a date checked into public/sitemap.xml would go stale
 const sitemapPath = resolve(root, 'dist/sitemap.xml')
 const today = new Date().toISOString().slice(0, 10)
 let sitemap = await readFile(sitemapPath, 'utf8')
 
-if (sitemap.includes('<lastmod>')) {
-  sitemap = sitemap.replace(/<lastmod>[^<]*<\/lastmod>/g, `<lastmod>${today}</lastmod>`)
-} else {
-  sitemap = sitemap.replace(/(<\/loc>)/g, `$1\n    <lastmod>${today}</lastmod>`)
-}
+sitemap = sitemap.replace(/(<\/loc>)/g, `$1\n    <lastmod>${today}</lastmod>`)
 
 await writeFile(sitemapPath, sitemap, 'utf8')
 

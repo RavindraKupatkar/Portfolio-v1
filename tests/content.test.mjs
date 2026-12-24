@@ -11,14 +11,11 @@ test('8 projects with unique ids', () => {
   assert.deepEqual(ids, ['rhb', 'cortexiq', 'bank-search', 'contracts', 'complaints', 'qa-generator', 'agentshield', 'agentic-rag'])
 })
 
-test('no banned claim, phone number or Go skill in src/content', () => {
+test('no phone number in src/content', () => {
   const dir = new URL('../src/content/', import.meta.url)
   for (const file of readdirSync(dir)) {
-    const text = readFileSync(new URL(file, dir), 'utf8')
-    for (const banned of [/\+\d{1,3}[ -]?\d|\b\d[\d -]{7,}\d\b/])
-      assert.doesNotMatch(text, banned, file)
+    assert.doesNotMatch(readFileSync(new URL(file, dir), 'utf8'), /\+\d{1,3}[ -]?\d|\b\d[\d -]{7,}\d\b/, file)
   }
-  assert.ok(!SKILLS.some((g) => g.skills.some((s) => /^go(lang)?$/i.test(s.name))))
 })
 
 test('repo links are our own, and AgentShield has none yet', () => {

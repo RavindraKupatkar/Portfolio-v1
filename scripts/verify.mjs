@@ -68,7 +68,7 @@ const frames = (page) => page.evaluate(() => all('.stage > .sp, .letters > *').m
 const sideways = (page) => page.evaluate(() => {
   const out = all('a, button, summary, input, label, h1, h2, h3, p, li, img, figure, .demo')
     .filter((e) => {
-      if (e.closest('dialog, .skip-link, .sr-only') || e.classList.contains('skip-link')) return false
+      if (e.closest('dialog, .skip-link, .sr-only')) return false
       const r = e.getBoundingClientRect()
       return r.width > 1 && e.checkVisibility({ visibilityProperty: true }) && (r.right > innerWidth + 1 || r.left < -1)
     })
@@ -284,7 +284,6 @@ task('Opening: fonts blocked', async ({ open, ok }) => {
 task('Opening: a #section link', async ({ open, ok }) => {
   const film = []
   const page = await open({ path: '#rhb', before: (p) => p.on('request', (r) => r.url().endsWith('.mp4') && film.push(r.url())) })
-  await page.waitForSelector('.replay', { state: 'attached' })
   await page.waitForSelector('.replay:not([hidden])', { state: 'attached' })
   await page.waitForTimeout(800) // the film would be requested by now
   const s = await state(page)
@@ -348,7 +347,6 @@ task('Opening: error during a Replay pressed while paused', async ({ open, ok })
 
 task('First screen: crew tooltips', async ({ open, ok }) => {
   const page = await open({ init: seen })
-  await page.waitForSelector('.replay:visible')
   const mates = page.locator('.mate button')
   const count = await mates.count()
   const problems = []
@@ -384,7 +382,6 @@ task('First screen: crew tooltips', async ({ open, ok }) => {
 // both sides of the width and height where the words move beside the name, and the widest squeeze (1320)
 task('First screen: the four words touch nothing', async ({ open, ok }) => {
   const page = await open({ init: seen })
-  await page.waitForSelector('.replay:visible')
   const sizes = [[320, 640], [568, 320], [374, 700], [390, 844], [600, 900], [768, 1024], [844, 390], [1024, 768], [1099, 900], [1100, 640], [1100, 900], [1280, 720], [1320, 1000], [1440, 900], [1920, 1080]]
   // last, with the text spacing a reader may set (WCAG 1.4.12)
   for (const [width, height, spaced] of [...sizes, [1440, 900, true], [1100, 640, true]]) {
@@ -519,7 +516,6 @@ for (const [width, height] of [[390, 844], [1440, 900]])
 
 task('Print', async ({ open, ok }) => {
   const page = await open({ init: seen })
-  await page.waitForSelector('.replay:visible')
   await page.emulateMedia({ media: 'print' })
   const blank = await page.evaluate((ids) => ids.filter((id) => {
     const s = document.getElementById(id)
@@ -556,7 +552,7 @@ task('Layout: text spacing set by the reader (WCAG 1.4.12)', async ({ open, ok }
   const out = await sideways(page)
   ok(!out.length, 'no sideways overflow', out.join(', '))
   const clipped = await page.evaluate(() => all('h1, h2, h3, p, li, figcaption, button, summary, a')
-    .filter((e) => !e.closest('.sr-only') && !e.classList.contains('sr-only') && e.checkVisibility())
+    .filter((e) => !e.closest('.sr-only') && e.checkVisibility())
     .filter((e) => /hidden|clip/.test(getComputedStyle(e).overflow) && (e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 2))
     .map((e) => `${e.tagName}.${e.getAttribute('class')}`))
   ok(!clipped.length, 'no text clipped', clipped.join(', '))
@@ -565,7 +561,6 @@ task('Layout: text spacing set by the reader (WCAG 1.4.12)', async ({ open, ok }
 for (const [width, height] of [[320, 640], [390, 844]])
   task(`Target size at ${width} (WCAG 2.5.8)`, async ({ open, ok }) => {
     const page = await open({ width, height, init: seen })
-    await page.waitForSelector('.replay:visible')
     await page.click('.menu-btn')
     const inMenu = await page.evaluate(() => all('dialog a, dialog button').map((e) => e.getBoundingClientRect()).filter((r) => r.width < 24 || r.height < 24).length)
     await page.keyboard.press('Escape')
@@ -582,11 +577,10 @@ for (const [width, height] of [[320, 640], [390, 844]])
 for (const [width, height] of [[390, 844], [844, 390], [1440, 900]])
   task(`Every control can be clicked at ${width}x${height}`, async ({ open, ok }) => {
     const page = await open({ width, height, init: seen })
-    await page.waitForSelector('.replay:visible')
     await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)))
     await page.addStyleTag({ content: 'html { scroll-behavior: auto !important }' })
     const blocked = await page.evaluate(async () => {
-      const controls = all('a, button, summary, input').filter((e) => !e.closest('.site-head, dialog, .skip-link, .sr-only') && !e.classList.contains('skip-link'))
+      const controls = all('a, button, summary, input').filter((e) => !e.closest('.site-head, dialog, .skip-link, .sr-only'))
       const bad = new Set()
       const checked = new Set()
       for (let y = 0; y <= document.documentElement.scrollHeight; y += innerHeight * 0.5) {
@@ -622,7 +616,6 @@ for (const [width, height] of [[390, 844], [844, 390], [1440, 900]])
 for (const [width, height] of [[390, 844], [1440, 900]])
   task(`Keyboard focus at ${width} (WCAG 2.4.7 and 2.4.11)`, async ({ open, ok }) => {
     const page = await open({ width, height, init: seen })
-    await page.waitForSelector('.replay:visible')
     await page.addStyleTag({ content: 'html { scroll-behavior: auto !important }' })
     // every visible control has to be a stop; a radio group is one
     const expected = await page.evaluate(() => new Set(all('a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])')
@@ -819,6 +812,7 @@ async function run({ name, fn, engine }) {
     if (init) await page.addInitScript(init)
     await before?.(page)
     await page.goto(BASE + path, { waitUntil })
+    if (init === seen) await page.waitForSelector('.replay:visible')
     if (waitUntil !== 'commit') await page.evaluate(helpers)
     return page
   }

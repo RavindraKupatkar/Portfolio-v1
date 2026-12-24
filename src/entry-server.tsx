@@ -17,10 +17,7 @@ export function render(): string {
   return renderToString(<App />)
 }
 
-/**
- * Structured data generated FROM the content modules, so it can never drift
- * away from what the page actually renders.
- */
+/** Structured data. Names, skills and projects follow the content modules; the person's description is a copy of its own. */
 export function jsonLd(): string {
   const person = {
     '@type': 'Person',
@@ -33,11 +30,11 @@ export function jsonLd(): string {
     email: `mailto:${LINKS.email}`,
     address: {
       '@type': 'PostalAddress',
-      addressLocality: 'Kuala Lumpur',
+      addressLocality: SITE.location,
       addressCountry: 'MY',
     },
     sameAs: [LINKS.linkedin, LINKS.github],
-    knowsAbout: SKILLS.flatMap((group) => group.skills.map((skill) => skill.name)).slice(0, 30),
+    knowsAbout: SKILLS.flatMap((group) => group.skills.map((skill) => skill.name)),
   }
 
   const profilePage = {
