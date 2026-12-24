@@ -27,8 +27,7 @@ type ActorOptions = {
   gone?: number
   fade?: number
   until?: number
-  noProp?: boolean
-  noPropUntil?: number
+  noPropUntil?: number // the prop is put away before this moment; Infinity for those who leave with it away
   stay?: keyof typeof STAY
   size?: (t: number) => number
   cheer?: Span
@@ -242,7 +241,7 @@ export function startOpening(hero: HTMLElement): () => void {
       const out = t1 + 0.1
       const exit = out + 0.4
       const a = actor(walkers[i], [[t0, -60, base2], [t1, x, base2, 'walk'], [out, x, base2], [exit, -70, base2, 'walk']],
-        { arms: 'up', until: t1, gone: exit, noProp: true })
+        { arms: 'up', until: t1, gone: exit, noPropUntil: Infinity })
       const n = letter(gl, gl.txt)
       const up = base2 - (57 - lift(walkers[i])) * s - gl.h * 0.765
       load(n, (t) => {
@@ -270,7 +269,7 @@ export function startOpening(hero: HTMLElement): () => void {
         const end = j ? b.r - 16 : b.x + 16
         const from = i ? W + 60 + j * 50 : -110 + j * 50
         return actor(who, [[t0, from, floor], [t1, end, floor, 'walk'], [out, end, floor], [out + 0.35, from, floor, 'walk']],
-          { arms: 'type', gone: out + 0.35, noProp: true, size: () => (small ? 0.7 : 1) })
+          { arms: 'type', gone: out + 0.35, noPropUntil: Infinity, size: () => (small ? 0.7 : 1) })
       })
       const n = document.createElement('span') // not a clone: a link without href cannot be crawled
       n.className = `${b.el.className} ghostbtn done`
@@ -299,7 +298,7 @@ export function startOpening(hero: HTMLElement): () => void {
     const sx = small ? W - 56 : Math.min(W - 130, jx + ch * 2.3)
     const sy = small ? base2 - ch * big - 56 : base2 - capH * 0.75
     const forger = actor('forger', [[1.45, W + 50, base2], [1.98, slotX + 4, base2, 'walk'], [2.12, slotX + 4, base2], [2.5, away, base2, 'walk'], [2.95, away, base2], [3.2, W + 90, base2, 'walk']],
-      { arms: 'up', until: 1.98, noProp: true, dir: -1, cheer: [2.55, 2.92], gone: 3.2, size: () => big })
+      { arms: 'up', until: 1.98, noPropUntil: 2.14, dir: -1, cheer: [2.55, 2.92], gone: 3.2, size: () => big })
     const judge = actor('judge', [[1.55, W + 70, base2], [2.12, jx, base2, 'walk'], [4, jx, base2], [4.55, 0, 0, 'hop']],
       { dir: -1, point: [2.22, 3.15], stay: 'judge', bang: [2.22, 2.7], size: (t) => lerp(big, 1, prog(t, 4, 4.55)) })
     const checker = actor('rules', [[2.3, W + 60, base2], [2.82, cx, base2, 'walk'], [3.3, cx, base2], [3.45, cx + (small ? 4 : 14), base2], [3.85, cx + (small ? 4 : 14), base2], [4.5, W + 80, base2, 'walk']],
@@ -438,9 +437,7 @@ export function startOpening(hero: HTMLElement): () => void {
         if (a.arms === 'up' && t < a.until!) o.arms = 'up'
         if (a.arms === 'type') o.arms = 'type'
         if (a.carry && t < a.carry) o.arms = 'up'
-        o.noProp = a.noProp ? t < (a.until ?? 0) + 2 : false
-        if (a.id === 'forger') o.noProp = t < 2.14
-        if (a.noPropUntil) o.noProp = t < a.noPropUntil
+        o.noProp = t < (a.noPropUntil ?? 0)
         if (a.arms === 'hang' && !a.show) o.noProp = true
         let y = p.y
         const during = (span?: Span) => !!span && t > span[0] && t < span[1]
@@ -649,7 +646,8 @@ export function startOpening(hero: HTMLElement): () => void {
   if (mayMove() && root.classList.contains('opening') && !location.hash) {
     waiting = true
     skipB.hidden = false
-    Promise.race([document.fonts.load('800 80px Almarai'), new Promise((r) => setTimeout(r, 600))]).then(() => {
+    // a font that fails must not stop the opening: it plays in the fallback font
+    Promise.race([document.fonts.load('800 80px Almarai'), new Promise((r) => setTimeout(r, 600))]).catch(() => {}).then(() => {
       if (waiting && !signal.aborted) play()
     })
   } else finish()

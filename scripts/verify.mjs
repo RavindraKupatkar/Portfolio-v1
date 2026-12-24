@@ -275,6 +275,12 @@ task('Opening: storage blocked', async ({ open, ok }) => {
   ok(finished(await state(page)), 'plays and finishes')
 })
 
+task('Opening: fonts blocked', async ({ open, ok }) => {
+  const page = await open({ allow: /Failed to load resource|downloadable font/, before: (p) => p.route(/\.woff2?$/, (r) => r.abort()) })
+  await ended(page)
+  ok(finished(await state(page)), 'the opening still ends on the finished page')
+})
+
 task('Opening: a #section link', async ({ open, ok }) => {
   const film = []
   const page = await open({ path: '#rhb', before: (p) => p.on('request', (r) => r.url().endsWith('.mp4') && film.push(r.url())) })
@@ -379,12 +385,17 @@ task('First screen: crew tooltips', async ({ open, ok }) => {
 task('First screen: the four words touch nothing', async ({ open, ok }) => {
   const page = await open({ init: seen })
   await page.waitForSelector('.replay:visible')
-  const sizes = [[320, 640], [374, 700], [390, 844], [600, 900], [768, 1024], [844, 390], [1024, 768], [1099, 900], [1100, 640], [1100, 900], [1280, 720], [1320, 1000], [1440, 900], [1920, 1080]]
+  const sizes = [[320, 640], [568, 320], [374, 700], [390, 844], [600, 900], [768, 1024], [844, 390], [1024, 768], [1099, 900], [1100, 640], [1100, 900], [1280, 720], [1320, 1000], [1440, 900], [1920, 1080]]
   // last, with the text spacing a reader may set (WCAG 1.4.12)
   for (const [width, height, spaced] of [...sizes, [1440, 900, true], [1100, 640, true]]) {
     await page.setViewportSize({ width, height })
     if (spaced) await page.addStyleTag({ content: SPACING })
-    const { sound, hit } = await page.evaluate(() => {
+    const { sound, hit, hidden } = await page.evaluate(() => {
+      scrollTo(0, 0) // a new size or style can move the scroll position
+      const head = one('.site-head').getBoundingClientRect().bottom
+      const hidden = [...all('#top h1'), ...['rav', 'judge', 'thief', 'monitor', 'gate'].flatMap((m) => all(`#top .m-${m} svg > *`))]
+        .filter((e) => { const r = e.getBoundingClientRect(); return r.height && r.top < head })
+        .map((e) => e.closest('.mate, h1').getAttribute('class') ?? 'name')
       const parts = [...all('#top .proofs b'), ...all('#top .proofs span')]
       const words = parts.map((e) => e.getBoundingClientRect())
       const tips = all('#top .tip')
@@ -405,11 +416,13 @@ task('First screen: the four words touch nothing', async ({ open, ok }) => {
       tips.forEach((t) => (t.style.display = ''))
       return {
         sound: parts.length === 8 && all('#top .proofs li').length === 4 && words.every((w) => w.width > 1 && w.height > 1),
+        hidden: [...new Set(hidden)],
         hit: found.map((e) => e.closest('.mate, p, a, .ctrl').getAttribute('class')),
       }
     })
     const at = `${width}x${height}${spaced ? ' with text spacing' : ''}`
     ok(sound && !hit.length, at, sound ? [...new Set(hit)].join(', ') : 'not four words, each with a box')
+    if (!spaced) ok(!hidden.length, `${at}: name and crew clear of the header`, hidden.join(', '))
   }
 })
 

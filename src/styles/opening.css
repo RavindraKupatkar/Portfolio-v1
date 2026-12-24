@@ -110,7 +110,7 @@
     .proofs { margin-top: 8px; } /* the gatekeeper has the foot of the screen */
   }
   @media (max-height: 500px) {
-    .copy { --ch: 56px; --fs: min(15.5vh, 8vw); padding-top: 36px; padding-bottom: 22px; }
+    .copy { --ch: 56px; --fs: min(15.5vh, 8vw); padding-top: 96px; padding-bottom: 22px; }
     .role { margin-top: 6px; font-size: 19px; }
     .say { margin-top: 2px; font-size: 15px; }
     .where { margin-top: 2px; font-size: 13px; }
