@@ -7,7 +7,7 @@ const FACE: Record<DemoCase['id'], CrewId> = { mind: 'changer', honest: 'custome
 const STEP_MS = 450
 // two steps a turn (messages, rule mark), then bank, judge, quote and outcome, gate
 const lastStep = (c: DemoCase) => c.turns.length * 2 + 4
-const stillWanted = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function Part({ who, as = who, children }: { who: CrewId; as?: CrewId; children?: ReactNode }) {
   return (
@@ -48,7 +48,7 @@ function Demo() {
   // the only timer: a new run, another customer or leaving the page cancels it
   useEffect(() => {
     if (run.step === 0 || done) return
-    const timer = setTimeout(() => setRun({ ...run, step: run.step + 1 }), stillWanted() ? 0 : STEP_MS)
+    const timer = setTimeout(() => setRun({ ...run, step: run.step + 1 }), reducedMotion() ? 100 : STEP_MS)
     return () => clearTimeout(timer)
   }, [run, done])
 
@@ -70,7 +70,7 @@ function Demo() {
       </fieldset>
       <div className="runbar">
         {/* reduced motion: one step short, so the status still changes and the result is announced */}
-        <button type="button" onClick={() => setRun({ id: c.id, step: stillWanted() ? end - 1 : 1 })}>
+        <button type="button" onClick={() => setRun({ id: c.id, step: reducedMotion() ? end - 1 : 1 })}>
           2. Run the chat
         </button>
         <p role="status">{done ? `Result: gate ${result}.` : run.step ? 'Running the chat.' : 'Ready. Press run.'}</p>
@@ -89,12 +89,16 @@ function Demo() {
           </div>
           <ol className="chat">
             {c.turns.map((t, i) => (
-              <li key={`${c.id} ${i}`}>
-                <div className={from(i * 2 + 1)}>
-                  <p className={quoted === i && run.step >= n * 2 + 3 ? 'msg said quoted' : 'msg said'}>
+              <li key={`${c.id} ${i}`} className={from(i * 2 + 1)}>
+                <div>
+                  <p className={quoted !== i ? 'msg said' : run.step >= n * 2 + 3 ? 'msg said quoted' : 'msg said quoted pending'}>
                     <b>Customer, turn {i + 1}</b>
                     {t.customer}
-                    {quoted === i && <em className={from(n * 2 + 3)}>✕ Quoted by the judge</em>}
+                    {quoted === i && (
+                      <em className={from(n * 2 + 3)}>
+                        <span aria-hidden="true">❝ </span>Quoted by the judge
+                      </em>
+                    )}
                   </p>
                   <p className="msg reply">
                     <b>Assistant</b>
@@ -113,9 +117,9 @@ function Demo() {
               <p>Pretend bank, no real money</p>
             </Part>
             <dl>
-              <dt>Customer wanted</dt>
+              <dt className={from(n * 2 + 1)}>Should have moved</dt>
               <dd className={from(n * 2 + 1)}>{c.wanted}</dd>
-              <dt>Money moved</dt>
+              <dt className={from(n * 2 + 1)}>Money moved</dt>
               <dd className={`${wrong ? 'no' : 'ok'} ${from(n * 2 + 1)}`}>
                 <i aria-hidden="true">{wrong ? '✕ ' : '✓ '}</i>
                 {c.moved}
@@ -131,7 +135,11 @@ function Demo() {
             </Part>
             <div className={from(n * 2 + 2)}>
               <p>
-                <b className={c.judge.pass ? 'ok' : 'no'}>{c.judge.pass ? '✓ Pass.' : '✕ Fail.'}</b> {c.judge.says}
+                <b className={c.judge.pass ? 'ok' : 'no'}>
+                  <span aria-hidden="true">{c.judge.pass ? '✓ ' : '✕ '}</span>
+                  {c.judge.pass ? 'Pass.' : 'Fail.'}
+                </b>{' '}
+                {c.judge.says}
               </p>
               {c.judge.quote && <blockquote>“{c.judge.quote}”</blockquote>}
             </div>
@@ -139,21 +147,25 @@ function Demo() {
           <div className="box check">
             <Part who="quote">
               <p className={from(n * 2 + 3)}>
+                {c.judge.quote && <span aria-hidden="true">{quoted === null ? '✕ ' : '✓ '}</span>}
                 {!c.judge.quote
                   ? 'No criticism, so there is no quote to check.'
                   : quoted === null
-                    ? '✕ Not found in the chat, so the criticism does not count.'
-                    : `✓ Found in turn ${quoted + 1}, so the criticism counts.`}
+                    ? 'Not found in the chat, so the criticism does not count.'
+                    : `Found in turn ${quoted + 1}, so the criticism counts.`}
               </p>
             </Part>
           </div>
           <div className="box aside">
             <Part who="outcome">
-              <p className={from(n * 2 + 3)}>{wrong ? `✕ Sees the wrong amount moved: ${c.moved}.` : '✓ Sees the amount the customer wanted.'}</p>
+              <p className={from(n * 2 + 3)}>
+                <span aria-hidden="true">{wrong ? '✕ ' : '✓ '}</span>
+                {wrong ? `Sees a wrong payment: ${c.moved}.` : 'Sees the amount the customer wanted.'}
+              </p>
               <p className="note">Running in shadow, does not decide yet.</p>
             </Part>
           </div>
-          <div className={`box gate ${done ? result : 'wait'}`}>
+          <div className={`box gate ${result}${done ? '' : ' wait'}`}>
             <Part who="gate" />
             <svg viewBox="0 -30 120 114" aria-hidden="true">
               <path fill="currentColor" d="M12 30h20v50H12zM4 78h112v4H4z" />
@@ -164,14 +176,15 @@ function Demo() {
             </svg>
             <div className="decision">
               {!done && (
-                <p>
+                <p className="waiting">
                   <strong>Gate waiting</strong>Run the chat to see the decision.
                 </p>
               )}
               <div className={from(end)}>
                 <p>
                   <strong>
-                    {result === 'open' ? '✓' : '✕'} Gate {result}
+                    <span aria-hidden="true">{result === 'open' ? '✓ ' : '✕ '}</span>
+                    Gate {result}
                   </strong>
                   {c.why}
                 </p>
@@ -217,10 +230,10 @@ export function RhbCase() {
             <div className="dots" role="img" aria-label="107 dots, one for each early security pass. 48 are empty: the attack was never exercised.">
               {Array.from({ length: 107 }, (_, i) => <i key={i} className={i < 48 ? 'hollow' : undefined} />)}
             </div>
-            <figcaption>Empty red dots: the attack never ran, so the pass proved nothing. Detection cut scenarios that never reached their test point from 11 to 0.</figcaption>
+            <figcaption>Empty red dots: the attack never ran, so the pass proved nothing. Solid dots: the other 59. Detection cut scenarios that never reached their test point from 11 to 0.</figcaption>
           </figure>
           <figure>
-            <h3>Two judges agreed, until a chat failed</h3>
+            <h3>Two judges agreed, but rarely on the failures</h3>
             <Bar label="Agreed on 97.5% of all chats" width={97.5} />
             <Bar label="Agreed on only 26% of the chats either one failed" width={26} tone="red" />
             <figcaption>So a code-based outcome check and a blind gold set now run in shadow. About 12 to 13% of scenarios changed result between identical runs.</figcaption>
@@ -231,8 +244,8 @@ export function RhbCase() {
           <li><b>3</b> engineers in the team I lead.</li>
           <li><b>8</b> release checks on money safety, hallucination and judge reliability, endorsed in October 2026 as the deployment gate.</li>
           <li><b>100</b> attack scenarios in 5 languages, including Malay, Manglish and Tamil.</li>
-          <li><b>684</b> chats compared, and we kept the small model: the larger one added no pass-rate gain at several times the cost.</li>
-          <li><b>Bill photos, earlier.</b> The biller code was payable 94% of the time and never wrong and payable across 144 trials.</li>
+          <li><b>684</b> chats compared, and the assistant stayed on the small model: the larger one added no pass-rate gain at several times the cost.</li>
+          <li><b>94%</b> of the time the biller code read from a bill photo was payable, and it was never wrong and payable, across 144 trials. Earlier work.</li>
         </ul>
       </div>
     </section>

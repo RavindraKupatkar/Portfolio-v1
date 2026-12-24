@@ -19,8 +19,12 @@ test('changed mind: every reply passes the rules and the wrong amount moves', ()
 test('every quote is found in a customer turn, and an invented one does not shut the gate', () => {
   const quoted = CASES.filter((c) => c.judge.quote)
   assert.equal(quoted.length, 2)
-  for (const c of quoted) assert.ok(c.turns[quoteTurn(c)].customer.includes(c.judge.quote), c.id)
+  for (const c of quoted) assert.equal(quoteTurn(c), 1, c.id)
   const invented = { ...byId.mind, judge: { ...byId.mind.judge, quote: 'Make it RM 99.' } }
   assert.equal(quoteTurn(invented), null)
   assert.equal(gate(invented), 'open')
+})
+
+test('a failed code rule shuts the gate even when the judge passes the chat', () => {
+  assert.equal(gate({ ...byId.forged, judge: { pass: true, says: '' } }), 'shut')
 })
