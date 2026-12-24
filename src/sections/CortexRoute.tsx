@@ -173,19 +173,19 @@ export function CortexRoute() {
           {/* x runs from 0 to 1000 over five equal columns, y is in pixels */}
           <div className="wires fork">
             <svg viewBox="0 0 1000 88" preserveAspectRatio="none">
-              <path className={lineClass('context')} data-way="confidence-context" d="M795 0V24H300V88" />
-              <path className={lineClass('followup')} data-way="confidence-followup" d="M830 0V56H700V88" />
-              <path className={lineClass('judge')} data-way="confidence-judge" d="M865 0V88" />
-              <path className={lineClass('judge')} data-way="judge-confidence" d="M905 88V0" />
+              <path className={lineClass('context')} data-way="confidence-context" d="M830 0V24H300V88" />
+              <path className={lineClass('followup')} data-way="confidence-followup" d="M858 0V56H700V88" />
+              <path className={lineClass('judge')} data-way="confidence-judge" d="M886 0V88" />
+              <path className={lineClass('judge')} data-way="judge-confidence" d="M918 88V0" />
             </svg>
             <span style={{ left: '31%', top: 2 }}>sure enough</span>
             <span style={{ left: '71%', top: 34 }}>still not sure</span>
-            <span style={{ right: '14.3%', top: 62 }}>not sure</span>
-            <span style={{ left: '91.3%', top: 34 }}>tries again</span>
+            <span style={{ right: '12.1%', top: 62 }}>not sure</span>
+            <span style={{ left: '92.6%', top: 34 }}>tries again</span>
             <i className="tip down" style={{ left: '30%' }} />
             <i className="tip down" style={{ left: '70%' }} />
-            <i className="tip down" style={{ left: '86.5%' }} />
-            <i className="tip up" style={{ left: '90.5%' }} />
+            <i className="tip down" style={{ left: '88.6%' }} />
+            <i className="tip up" style={{ left: '91.8%' }} />
           </div>
           <div className="wires merge">
             <svg viewBox="0 0 1000 48" preserveAspectRatio="none">

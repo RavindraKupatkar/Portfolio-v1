@@ -697,6 +697,36 @@ task('RHB: the production loop without figures, then the two results', async ({ 
   ok(text.includes('Tested again in the harness'), 'the way back is labelled')
 })
 
+task('CortexIQ: the lines of the wide map leave the confidence checker', async ({ open, ok }) => {
+  const page = await open({ width: 960, init: seen })
+  for (const width of [960, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    const off = await page.evaluate(() => {
+      const box = one('#cortexiq .chart [data-box=confidence]').getBoundingClientRect()
+      return all('#cortexiq .fork path').filter((p) => {
+        // judge-confidence is drawn upwards, so it meets the box at its end
+        const at = p.getPointAtLength(p.dataset.way === 'judge-confidence' ? p.getTotalLength() : 0).matrixTransform(p.getScreenCTM())
+        return at.x < box.left + 12 || at.x > box.right - 12 // 12px: the rounded corner
+      }).map((p) => p.dataset.way)
+    })
+    ok(!off.length, `every line starts on the box at ${width}`, off.join(', '))
+  }
+})
+
+for (const width of [390, 1440])
+  task(`Arrows between cards: the head is on the line at ${width}`, async ({ open, ok }) => {
+    const page = await open({ width, init: seen })
+    const off = await page.evaluate((wide) => all(':is(.method, .loop) li + li').map((li) => {
+      const head = getComputedStyle(li, '::after')
+      const line = getComputedStyle(li, '::before')
+      // the middle of a pseudo-element across the way the arrow points
+      const middle = (s) => parseFloat(wide ? s.top : s.left) + (s.boxSizing === 'border-box' ? parseFloat(wide ? s.height : s.width) : parseFloat(wide ? s.height : s.width) + 3) / 2
+      const shaft = parseFloat(wide ? line.top : line.left) + 1.5
+      return Math.abs(middle(head) - shaft)
+    }).filter((d) => d > 0.2).length, width >= 900)
+    ok(!off, 'every head is centred', `${off} off`)
+  })
+
 task('CortexIQ: the two waits', async ({ open, ok }) => {
   const page = await open({ path: '#cortexiq' })
   await page.waitForSelector('#cortexiq .play-btn:visible')
