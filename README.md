@@ -20,6 +20,8 @@ build, an SSR build, and `prerender`, which injects real HTML into
 |---|---|
 | `npm run og` | Regenerates `public/og.png` (run after changing name/role/metrics) |
 | `npm run verify:hero` | Asserts the protected hero video block is unmodified |
+| `npm test` | Runs `tests/*.test.mjs` |
+| `npm run verify` | Browser checks against a running `npm run preview` |
 
 ## Where to edit things
 
@@ -83,15 +85,14 @@ That is the only line that changes.
 
 ## Deploy
 
-`vercel.json` is configured (immutable asset caching, CSP allowing the video
-CDN). Push to GitHub and import in Vercel, or:
+Firebase Hosting, configured in `firebase.json` (asset caching, CSP allowing the
+video CDN). `.github/workflows/site.yml` checks every push and pull request and
+publishes pushes to `main` once the `FIREBASE_SERVICE_ACCOUNT` repository secret
+is set. By hand:
 
 ```bash
-npm i -g vercel && vercel --prod
+npm run deploy:firebase
 ```
-
-Framework preset: **Other** (the build script does more than `vite build`).
-Output: `dist`.
 
 Update `SITE.url` in `src/content/site.ts` and the absolute URLs in
 `index.html` / `public/sitemap.xml` / `public/robots.txt` to the real domain.

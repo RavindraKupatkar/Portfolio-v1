@@ -1,0 +1,54 @@
+name: site
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+# PIN-SHA-REQUIRED does not resolve, so nothing runs until each action has a full commit SHA.
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@PIN-SHA-REQUIRED # v4
+      - uses: actions/setup-node@PIN-SHA-REQUIRED # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Verify against the preview server
+        env:
+          A11Y_URL: http://localhost:4173
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          curl --silent --fail --output /dev/null --retry 30 --retry-delay 1 --retry-connrefused "$A11Y_URL"
+          npm run verify
+
+  publish:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - if: env.HAS_KEY != 'true'
+        run: echo "Publishing is not set up yet"
+      - if: env.HAS_KEY == 'true'
+        uses: actions/checkout@PIN-SHA-REQUIRED # v4
+      - if: env.HAS_KEY == 'true'
+        uses: actions/setup-node@PIN-SHA-REQUIRED # v4
+        with:
+          node-version: 22
+          cache: npm
+      - if: env.HAS_KEY == 'true'
+        run: npm ci && npm run build
+      - if: env.HAS_KEY == 'true'
+        uses: FirebaseExtended/action-hosting-deploy@PIN-SHA-REQUIRED # v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ravindra-portfolio-v1
+          channelId: live
+          firebaseToolsVersion: '15'

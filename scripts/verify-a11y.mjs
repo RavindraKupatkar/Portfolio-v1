@@ -11,7 +11,7 @@
  *   1.4.12 Text Spacing            — no clipping under user spacing overrides
  *   Layout — no horizontal overflow from 320px up
  *
- * Usage:  npm run build && npm run preview &   then   npm run verify:a11y
+ * Usage:  npm run build && npm run preview &   then   npm run verify
  *         (override the target with A11Y_URL=http://localhost:4173)
  */
 import { chromium } from 'playwright'
