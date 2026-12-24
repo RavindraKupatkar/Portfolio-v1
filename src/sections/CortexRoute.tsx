@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { BOXES, REQUESTS, stateOf, type BoxId } from '../content/cortex.ts'
 import { Crew } from '../crew/Crew.tsx'
+import { follow } from '../motion/route.ts'
 
 const STEP_MS = 1100
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -70,6 +71,11 @@ export function CortexRoute() {
     // at the end it goes on to the reply, which would otherwise sit under the bar
     const boxes = [...root.current!.querySelectorAll(done ? '.answer' : '[data-now]')]
     boxes.find((e) => e.getBoundingClientRect().width > 1)?.scrollIntoView({ block: 'nearest' })
+  }, [run])
+
+  useEffect(() => {
+    const from = r.route[run.step - 1]?.box
+    if (moved.current && from) return follow(root.current!, from, r.route[run.step].box)
   }, [run])
 
   const go = (step: number, auto: boolean) => {
@@ -142,10 +148,10 @@ export function CortexRoute() {
           {/* x runs from 0 to 1000 over five equal columns, y is in pixels */}
           <div className="wires fork">
             <svg viewBox="0 0 1000 88" preserveAspectRatio="none">
-              <path className={lineClass('context')} d="M795 0V24H300V88" />
-              <path className={lineClass('followup')} d="M830 0V56H700V88" />
-              <path className={lineClass('judge')} d="M865 0V88" />
-              <path className={lineClass('judge')} d="M905 88V0" />
+              <path className={lineClass('context')} data-way="confidence-context" d="M795 0V24H300V88" />
+              <path className={lineClass('followup')} data-way="confidence-followup" d="M830 0V56H700V88" />
+              <path className={lineClass('judge')} data-way="confidence-judge" d="M865 0V88" />
+              <path className={lineClass('judge')} data-way="judge-confidence" d="M905 88V0" />
             </svg>
             <span style={{ left: '31%', top: 2 }}>sure enough</span>
             <span style={{ left: '71%', top: 34 }}>still not sure</span>
@@ -160,7 +166,7 @@ export function CortexRoute() {
             <svg viewBox="0 0 1000 48" preserveAspectRatio="none">
               {/* the untaken line first, so its dashes never lie over the taken one */}
               {(r.id === 'clear' ? (['followup', 'context'] as const) : (['context', 'followup'] as const)).map((box) => (
-                <path key={box} className={lineClass(box)} d={`M${box === 'context' ? 300 : 700} 0V22H100V48`} />
+                <path key={box} data-way={`${box}-precheck`} className={lineClass(box)} d={`M${box === 'context' ? 300 : 700} 0V22H100V48`} />
               ))}
             </svg>
             <i className="tip down" style={{ left: '10%' }} />

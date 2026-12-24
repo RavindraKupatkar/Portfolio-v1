@@ -1,0 +1,101 @@
+/* Finished is the plain style. Only html.motion with data-fx on an element changes anything, on screen. */
+.motion-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 40px; min-height: 40px; padding: 0 12px; border: 1px solid; border-radius: 9px; background: rgb(10 16 28 / 0.6); font-weight: 700; font-size: 14px; }
+.motion-btn[hidden] { display: none; }
+.motion-btn i { font-style: normal; font-size: 11px; }
+.motion-btn[aria-pressed='true'] { border-color: var(--color-gold); background: var(--color-gold); color: var(--color-ink); text-shadow: none; }
+@media (max-width: 1279px) {
+  .motion-btn { padding: 0; }
+  .motion-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-width: 720px) {
+  .motion-btn { margin-left: auto; }
+  /* brand, pause and menu stay on one line at 320 */
+  .site-head { column-gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .motion-btn { display: none; } }
+
+.mk { position: relative; }
+.mk i { position: absolute; z-index: -1; left: 0; right: -1px; top: 0.56em; bottom: -0.02em; background: #ffd27f; transform-origin: left; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.mk.first i { left: -0.12em; border-radius: 9px 0 0 5px; }
+.mk.last i { right: -0.12em; border-radius: 0 5px 9px 0; }
+h3:has(.mk) { position: relative; z-index: 0; }
+
+::highlight(counting) { color: transparent; }
+.fx-layer { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; --cap: #fff3df; }
+.fx-layer.night-keys { --cap: #26324d; }
+.fx-layer span { position: absolute; white-space: nowrap; text-align: right; }
+.fx-layer span::before { content: attr(data-c); position: relative; display: block; }
+.fx-layer span.press { isolation: isolate; text-align: left; }
+.press::after { content: ''; position: absolute; z-index: -1; inset: -0.02em min(0px, calc(50% - 0.27em)); border: 1.5px solid currentcolor; border-bottom-width: 4px; border-radius: 6px; background: var(--cap); opacity: 0; animation: keycap 260ms ease-out var(--at) both; }
+.press::before { animation: keypress 260ms ease-out var(--at) both; }
+.typing { color: transparent; }
+@keyframes keypress { 30% { transform: translateY(0.14em); } 65% { transform: translateY(-0.07em); } }
+@keyframes keycap { 8% { opacity: 1; } 35% { opacity: 1; transform: translateY(0.11em); } 85% { opacity: 1; transform: none; } }
+
+.fx-dot { position: absolute; left: -9px; top: -9px; z-index: -1; width: 18px; height: 18px; border: 3px solid var(--color-ink); border-radius: 50%; background: var(--color-gold); }
+#rhb-live .loop { position: relative; isolation: isolate; }
+.fx-way { position: absolute; left: 0; top: 0; z-index: 1; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.fx-way polyline { fill: none; stroke: var(--color-ink); stroke-width: 4; stroke-dasharray: 1 1; }
+.fx-way circle { fill: var(--color-gold); stroke: var(--color-ink); stroke-width: 3; }
+
+/* the line he walks on */
+main > section:not(#top) ~ section { border-top: 3px solid var(--color-ink); }
+.fx-guide { will-change: translate; position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; filter: drop-shadow(0 0 1px #2b1730) drop-shadow(0 0 1px #fff3df); }
+.fx-guide[hidden] { display: none; }
+@media print { .fx-guide { display: none; } }
+.fx-guide svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; visibility: hidden; }
+.fx-guide svg.on { visibility: visible; }
+.fx-guide.back { scale: -1 1; }
+
+@media screen {
+  .motion [data-fx='wait'] .track i { transform: scaleX(0); }
+  .motion [data-fx='play'] .track i { transform-origin: left; animation: grow 1050ms cubic-bezier(0.45, 0, 0.55, 1) backwards; }
+
+  .motion [data-fx='wait'] .mk i { transform: scaleX(0); }
+  .motion [data-fx='play'] .mk i { animation: grow linear backwards; }
+
+  .motion .dots[data-fx='play'] { clip-path: inset(-6px); }
+  .motion .dots[data-fx='wait'] i { opacity: 0; }
+  .motion .dots[data-fx='play'] i { animation: drop 520ms linear calc(var(--r) * 110ms + var(--c) * 22ms) backwards; }
+  .motion .dots[data-fx='play'] .hollow { position: relative; }
+  .motion .dots[data-fx='play'] .hollow::before { content: ''; position: absolute; inset: -2px; border-radius: 50%; background: var(--color-ink); opacity: 0; animation: turn 300ms ease-out calc(1650ms + var(--c) * 28ms) backwards; }
+
+  .motion li[data-fx='wait']::before { clip-path: inset(0 100% 100% 0); }
+  .motion li[data-fx='play']::before { animation: draw 250ms ease-in-out backwards; }
+  /* without a row the arrows arrive one by one as they are scrolled to */
+  .motion #rhb-live .loop[data-fx='wait']::before { clip-path: inset(0 0 0 100%); }
+  .motion #rhb-live .loop[data-fx='wait']::after { opacity: 0; }
+  .motion #rhb-live .loop[data-fx='play']::before { animation: leftwards 350ms ease-in-out 800ms backwards; }
+  .motion #rhb-live .loop[data-fx='play']::after { animation: show 100ms linear 1130ms backwards; }
+  @media (min-width: 900px) {
+    .motion li[data-fx='play']::before { animation-delay: calc(var(--i) * 200ms); }
+  }
+
+  .motion [data-crew][data-awake] { will-change: transform; transform-origin: 50% 95%; animation: breathe var(--breath, 3s) ease-in-out var(--late, 0s) infinite alternate; }
+  .motion [data-crew][data-fx='wait'] { opacity: 0; }
+  .motion [data-crew][data-fx='play'] { overflow: visible; transform-origin: 50% 95%; animation: hop 700ms ease-out calc(var(--i) * 120ms) backwards; }
+  .motion [data-crew] .look { transition: translate 120ms ease-out; }
+  .motion [data-crew] .head { transform-origin: 0 -28px; transition: rotate 120ms ease-out; }
+  .eyes { transform-origin: 0 -37.8px; }
+  .motion .eyes.blink { transform: scaleY(0.12); }
+
+  /* the two waits are pressed by hand, but a pause still ends them */
+  .still #cortexiq .play :is(.fill, .reply) { animation: none; }
+}
+@keyframes draw { from { clip-path: inset(0 100% 100% 0); } to { clip-path: inset(-4px); } }
+@keyframes leftwards { from { clip-path: inset(0 0 0 100%); } }
+@keyframes drop {
+  from { opacity: 0; transform: translateY(-46px); animation-timing-function: cubic-bezier(0.5, 0, 1, 1); }
+  20% { opacity: 1; }
+  70% { transform: none; animation-timing-function: ease-out; }
+  85% { transform: translateY(-5px); animation-timing-function: ease-in; }
+}
+@keyframes turn { from { opacity: 1; } }
+@keyframes breathe { to { transform: scale(1.015, 1.035); } }
+@keyframes hop {
+  from { opacity: 0; transform: translateY(45%) scale(0.6); }
+  25% { opacity: 1; }
+  55% { transform: translateY(-18%) scale(0.95, 1.06); }
+  76% { transform: translateY(0) scale(1.08, 0.9); }
+  90% { transform: translateY(-4%) scale(0.98, 1.02); }
+}

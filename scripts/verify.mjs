@@ -762,6 +762,91 @@ task('Headings step down one level at a time', async ({ open, ok }) => {
   ok(!jumps.length, 'no heading level is skipped', jumps.join(', '))
 })
 
+/* ---- motion -------------------------------------------------------------- */
+
+// what is not in its finished state
+const unfinished = (page) => page.evaluate(() => {
+  const out = all('[data-crew]').filter((e) => e.checkVisibility() && !e.closest('.quiet') && getComputedStyle(e).opacity !== '1').map(() => 'a crew member unseen')
+  if (document.querySelector('.fx-layer, .fx-dot, .fx-way, .typing')) out.push('a copy left over the page')
+  for (const e of all('#evaluate .figs .track i, .mk i')) if (getComputedStyle(e).transform !== 'none') out.push('a bar or marker not full')
+  for (const e of all('#evaluate .dots i')) if (getComputedStyle(e).opacity !== '1') out.push('a dot unseen')
+  for (const e of all('#evaluate li, #rhb-live .loop', one('#evaluate'))) if (getComputedStyle(e, '::before').clipPath !== 'none') out.push('an arrow not drawn')
+  return [...new Set(out)]
+})
+const playing = (page) => page.evaluate(() => [...document.querySelectorAll('[data-fx], .fx-layer')].length)
+// walks down the page a screen part at a time, as a wheel does
+const wheel = (page, until) => page.evaluate(async (until) => {
+  for (let y = scrollY; y <= document.querySelector(until).getBoundingClientRect().top + scrollY - innerHeight * 0.55; y += 120) {
+    scrollTo({ top: y, behavior: 'instant' })
+    await new Promise((r) => setTimeout(r, 30))
+  }
+}, until)
+
+for (const [label, options] of [['reduced motion', { motion: 'reduce' }], ['no JavaScript', { js: false }]])
+  task(`Motion: finished state with ${label}`, async ({ open, ok }) => {
+    const page = await open(options)
+    if (options.js !== false) await wheel(page, '#contact')
+    const left = await unfinished(page)
+    ok(!left.length, 'everything stands finished', left.join(', '))
+    ok(!(await page.locator('.motion-btn').isVisible()), 'no Pause motion button, nothing moves')
+  })
+
+for (const [width, height] of [[390, 844], [1440, 900]])
+  task(`Motion: plays on scrolling, moves no layout, ends finished at ${width}`, async ({ open, ok }) => {
+    const page = await open({
+      width, height, init: () => {
+        sessionStorage.setItem('crewSeen', '1')
+        window.shift = 0
+        new PerformanceObserver((l) => l.getEntries().forEach((e) => (window.shift += e.value))).observe({ type: 'layout-shift', buffered: true })
+        window.played = new Set()
+        new MutationObserver((list) => list.forEach((m) => m.target.dataset.fx === 'play' && window.played.add(m.target)))
+          .observe(document, { subtree: true, attributes: true, attributeFilter: ['data-fx'] })
+      },
+    })
+    await page.waitForSelector('html.motion')
+    await page.evaluate(() => (window.shift = 0))
+    await wheel(page, '.site-foot')
+    await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
+    await page.waitForTimeout(2800)
+    const r = await page.evaluate(() => ({ shift: window.shift, played: window.played.size }))
+    ok(r.played > 20, `${r.played} elements played`)
+    ok(r.shift < 0.001, 'no layout shift', String(r.shift))
+    ok(!(await playing(page)), 'nothing is left playing')
+  })
+
+task('Motion: a jump by link lands on the finished state', async ({ open, ok }) => {
+  const page = await open({ init: seen })
+  await page.click('.site-head nav a[href="#projects"]')
+  await page.waitForFunction(() => Math.abs(one('#projects').getBoundingClientRect().top - 56) < 4)
+  ok(!(await playing(page)), 'nothing waits or plays after the jump')
+})
+
+task('Motion: Pause stops everything and stays after a reload', async ({ open, ok }) => {
+  const page = await open({ init: seen })
+  await wheel(page, '#rhb-pass')
+  await page.waitForSelector('[data-fx=play]', { state: 'attached' })
+  await page.click('.motion-btn')
+  const running = () => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && !a.effect.target.closest('#top, .site-head')).length)
+  ok((await page.getAttribute('.motion-btn', 'aria-pressed')) === 'true' && !(await playing(page)) && !(await running()), 'pressed: running effects end, nothing animates')
+  const left = await unfinished(page)
+  ok(!left.length, 'everything stands finished', left.join(', '))
+  await page.reload()
+  await page.waitForSelector('.motion-btn[aria-pressed=true]')
+  await page.evaluate(helpers)
+  await wheel(page, '#contact')
+  ok(!(await playing(page)) && !(await running()), 'still paused after a reload')
+  await page.click('.motion-btn')
+  ok((await page.getAttribute('.motion-btn', 'aria-pressed')) === 'false' && (await page.locator('html.motion').count()) === 1, 'pressed again: motion is back')
+})
+
+task('Motion: a heading reads as plain text while its keys press', async ({ open, ok }) => {
+  const page = await open({ init: seen })
+  await wheel(page, '#where h2')
+  await page.waitForSelector('#where h2.typing')
+  const name = await page.locator('#where h2').ariaSnapshot()
+  ok(name.includes('"Where the work happened"') && (await page.locator('#where h2').textContent()) === 'Where the work happened', 'plain name and text', name)
+})
+
 /* ---- links, files, weight ------------------------------------------------ */
 
 for (const [width, height] of [[390, 844], [1440, 900]])

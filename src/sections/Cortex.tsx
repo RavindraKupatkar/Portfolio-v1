@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { PROJECTS } from '../content/projects.ts'
 import { Crew } from '../crew/Crew.tsx'
+import { motion } from '../motion/motion.ts'
 import { CortexRoute } from './CortexRoute.tsx'
 
 const { stack } = PROJECTS.find((p) => p.id === 'cortexiq')!
@@ -16,6 +17,8 @@ export function Cortex() {
   const [run, setRun] = useState(0)
   const [done, setDone] = useState(false)
   useEffect(() => setReady(true), [])
+  // paused bars stand full and end no animation, so the result is announced from here
+  useEffect(() => motion.subscribe(() => run && motion.paused() && setDone(true)), [run])
 
   return (
     <div id="cortexiq">
@@ -31,7 +34,7 @@ export function Cortex() {
         className="play-btn"
         hidden={!ready}
         onClick={() => {
-          setDone(false)
+          setDone(motion.paused())
           setRun(run + 1)
         }}
       >

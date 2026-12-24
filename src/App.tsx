@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { start } from './motion/motion.ts'
 import { SkipLink } from './chrome/SkipLink'
 import { SiteHeader } from './chrome/SiteHeader'
 import { Footer } from './chrome/Footer'
@@ -12,6 +14,7 @@ import { Skills } from './sections/Skills'
 import { Contact } from './sections/Contact'
 
 export default function App() {
+  useEffect(start, [])
   return (
     <>
       <CrewSprite />
