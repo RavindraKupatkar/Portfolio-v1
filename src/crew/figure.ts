@@ -7,7 +7,7 @@ export type Pose = {
   nod?: number
   sit?: boolean
   noProp?: boolean
-  arms?: 'up' | 'point' | 'cheer' | 'type'
+  arms?: 'up' | 'point' | 'cheer' | 'type' | 'push'
 }
 
 // [colour, shade]
@@ -175,6 +175,7 @@ function limbs(id: CrewId, o: Pose): Attrs {
   if (o.arms === 'point') right = [29, -33]
   if (o.arms === 'cheer') [left, right] = [[-17, -45], [18, -46]]
   if (o.arms === 'type') [left, right] = [[6, -14], [16, -14]]
+  if (o.arms === 'push') [left, right] = [[15, -28], [21, -20]]
   for (const [k, side, [x, y]] of [['L', -1, left], ['R', 1, right]] as const) {
     const sx = side * 8 * w
     const d = `M${sx} -24Q${(sx + x) / 2 + side * (o.arms === 'up' ? 11 : 4)} ${(y - 24) / 2 + 3} ${x} ${y}`

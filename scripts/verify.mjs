@@ -55,7 +55,7 @@ const state = (page) => page.evaluate(() => {
 })
 const finished = (s) => !s.opening && s.left === 0 && s.crew && s.name
 const started = (page) => page.waitForSelector('.stage .actor', { state: 'attached' })
-const ended = (page, timeout = 12000) =>
+const ended = (page, timeout = 20000) =>
   page.waitForFunction(() => !document.documentElement.classList.contains('opening') && !document.querySelector('.stage > *, .letters > *'), null, { timeout })
 const filmShown = (page) =>
   page.waitForFunction(() => {
@@ -231,6 +231,44 @@ task('Opening: each letter is typed, the wrong one is corrected', async ({ open,
   const wrong = read.indexOf('RavindraKupatkaz')
   ok(wrong >= 0, 'the wrong letter lands in the name first', read.slice(-4).join(' '))
   ok(wrong >= 0 && read.at(-1) === 'RavindraKupatkar', 'at the end of typing the name reads "Ravindra Kupatkar"', read.at(-1))
+})
+
+task('Opening on a phone: full keyboard, the crew pushes the last letter, texts come last', async ({ open, ok }) => {
+  const page = await open({
+    width: 390,
+    height: 844,
+    init: () => {
+      window.seen = { rest: null, pushers: 0, early: 0 }
+      const look = () => {
+        requestAnimationFrame(look)
+        const keys = [...document.querySelectorAll('.kb .key')]
+        if (!keys.length) return
+        const letters = keys.filter((k) => /^[A-Z]$/.test(k.textContent))
+        window.seen.rest ??= {
+          letters: new Set(letters.map((k) => k.textContent)).size,
+          colours: new Set(letters.map((k) => getComputedStyle(k).backgroundColor)).size,
+        }
+        const actors = [...document.querySelectorAll('.stage .actor')].filter((e) => e.style.display !== 'none').map((e) => e.getBoundingClientRect())
+        const heavy = [...document.querySelectorAll('.ltr.fly')].find((e) => e.textContent === 'r' && e.style.opacity !== '0' && e.getBoundingClientRect().width > e.offsetWidth * 1.2)
+        if (heavy) {
+          const r = heavy.getBoundingClientRect()
+          window.seen.pushers = Math.max(window.seen.pushers, actors.filter((a) => a.left > r.left && Math.abs(a.top - r.bottom) < 90).length)
+        }
+        // once a text shows, every figure left has to be on its seat
+        if (Number(document.querySelector('#top .actions').style.opacity) > 0.05) {
+          const seats = [...document.querySelectorAll('#top .mate')].map((m) => m.getBoundingClientRect())
+          window.seen.early = Math.max(window.seen.early, actors.filter((a) => !seats.some((m) => Math.hypot(a.left - m.left, a.top - m.top) < 40)).length)
+        }
+      }
+      requestAnimationFrame(look)
+    },
+  })
+  await ended(page, 20000)
+  const r = await page.evaluate(() => window.seen)
+  ok(r.rest?.letters === 26, 'all 26 letters are on the keyboard', String(r.rest?.letters))
+  ok(r.rest?.colours === 1, 'no key stands out before it is pressed', String(r.rest?.colours))
+  ok(r.pushers >= 8, 'the crew pushes the last letter', `${r.pushers} behind it`)
+  ok(r.early === 0, 'no figure is still on its way when the texts appear', String(r.early))
 })
 
 task('Opening: Pause and Play', async ({ open, ok }) => {
@@ -793,7 +831,7 @@ for (const [width, height] of [[390, 844], [1440, 900]])
         cdp.on('Network.loadingFinished', (e) => films.has(e.requestId) || (total += e.encodedDataLength))
       },
     })
-    await page.waitForFunction(() => one('#top video').getAttribute('src'), null, { timeout: 12000 })
+    await page.waitForFunction(() => one('#top video').getAttribute('src'), null, { timeout: 20000 })
     await page.waitForTimeout(200)
     ok(atFilm > 0 && atFilm <= MAX_FIRST_LOAD, `at most 300 KB on the wire: ${(atFilm / 1024).toFixed(1)} KB`)
   })
@@ -804,7 +842,7 @@ for (const engine of [firefox, webkit])
   task(`${engine.name()}: load, opening, demo, overflow`, async ({ open, ok }) => {
     const page = await open()
     await started(page)
-    await ended(page, 20000)
+    await ended(page, 45000 /* headless WebKit draws this page slowly */)
     ok(finished(await state(page)), 'loads, and the opening finishes')
     const gate = await demoRun(page, 0)
     ok(gate === CASES[0], 'one demo run', gate)

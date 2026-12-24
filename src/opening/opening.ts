@@ -1,4 +1,4 @@
-/* The 8-second opening and the film. Owns .stage, .letters and .drawn; React never re-renders them. */
+/* The 9-second opening and the film. Owns .stage, .letters and .drawn; React never re-renders them. */
 import type { CrewId } from '../content/crew.ts'
 import { createRig, lift, type Pose } from '../crew/figure.ts'
 
@@ -13,18 +13,18 @@ export const STAY: Record<'rav' | 'judge' | 'thief' | 'monitor' | 'gate', { sit:
 
 // Pexels video 6989020, Pexels License, re-cut to loop.
 const FILM = '/media/clouds.mp4'
-const END = 8
+const END = 8.75
 const BASELINE = 0.765 // how far down its box a letter's baseline sits
 const HEAD = 57 // head height of a standing figure, in drawing units
 
 type Span = [number, number]
-type Track = [t: number, x: number, y: number, kind?: 'walk' | 'hop'][]
+type Track = [t: number, x: number, y: number, kind?: 'walk' | 'hop' | 'push'][]
 type ActorOptions = {
   dir?: 1 | -1
   gone?: number
   stay?: keyof typeof STAY
   size?: (t: number) => number
-  up?: Span // both arms up: a letter has just been thrown
+  up?: Span // both arms up: a letter has just come out
   cheer?: Span
   point?: Span
   bang?: Span
@@ -46,6 +46,13 @@ const prog = (t: number, a: number, b: number) => clamp((t - a) / (b - a))
 const ease = (p: number) => p * p * (3 - 2 * p)
 const lerp = (a: number, b: number, p: number) => a + (b - a) * p
 const bump = (t: number, a: number, b: number) => Math.sin(prog(t, a, b) * Math.PI)
+/* how far a heavy thing has got: it moves, slips back a little, moves again, and a last heave brings it home */
+const GRIP = [[0, 0], [0.2, 0.24], [0.29, 0.17], [0.5, 0.52], [0.58, 0.47], [0.74, 0.72], [0.84, 0.69], [1, 1]]
+function heave(p: number) {
+  const i = Math.max(1, GRIP.findIndex(([at]) => at >= p))
+  const [[a, from], [b, to]] = [GRIP[i - 1], GRIP[i]]
+  return lerp(from, to, ease(prog(p, a, b)))
+}
 
 /* Position on a track. The kind names the segment ending there: 'walk' keeps feet planted, 'hop' arcs. */
 function at(tr: Track, t: number, arc: number) {
@@ -57,7 +64,7 @@ function at(tr: Track, t: number, arc: number) {
     const [t1, x1, y1, kind] = tr[i]
     if (t < t1) {
       const p = (t - t0) / (t1 - t0)
-      const q = kind === 'walk' ? p : ease(p)
+      const q = kind === 'walk' ? p : kind === 'push' ? heave(p) : ease(p)
       const x = lerp(x0, x1, q)
       let y = lerp(y0, y1, q)
       if (kind === 'hop') y -= Math.sin(p * Math.PI) * Math.min(110, arc + Math.abs(x1 - x0) * 0.08)
@@ -131,22 +138,29 @@ export function startOpening(hero: HTMLElement): () => void {
 
     /* the keyboard takes what the screen has under the name, so it never hides a letter */
     const view = Math.min(H, innerHeight)
-    const cols = small ? 6 : 12
-    const pad = 8
-    const rh = Math.max(24, Math.min(66, (view - base2 - fs * 0.22 - 30) / 3.45, ((W - 24) / cols) * 1.1))
-    const u = Math.min(82, (W - 24 - pad * 2) / cols, rh * 1.5)
-    const cs = rh * (small ? 1.02 : 1.12) // the height of a crew member on the keys
+    const phone = small && view > W // a phone held upright gets the keyboard it knows
+    const cols = phone ? 10 : 12
+    const rowCount = phone ? 4 : 3
+    const pad = phone ? 4 : 8
+    const under = view - base2 - fs * 0.22
+    const fit = (spare: number) => {
+      const u = Math.min(phone ? Infinity : 82, (W - (phone ? 8 : 24) - pad * 2) / cols)
+      const rh = Math.max(22, Math.min(phone ? u * 1.42 : 66, (under - 24) / (rowCount + spare), phone ? Infinity : ((W - 24) / cols) * 1.1))
+      return { rh, u: phone ? u : Math.min(u, rh * 1.5) }
+    }
+    let { rh, u } = fit(phone ? 0.9 : 0.45)
+    const beside = !phone && (W - cols * u - pad * 2) / 2 >= rh * 1.12 // room to stand next to the keyboard
+    if (!phone && !beside) ({ rh, u } = fit(1)) // if not, its top edge is kept free to stand on
+    const cs = phone ? Math.min(rh * 0.95, u * 1.35) : rh * 1.12 // the height of a crew member on the keys
     const k = cs / 58
     const kbW = cols * u + pad * 2
-    const kbH = 3 * rh + pad * 2
+    const kbH = rowCount * rh + pad * 2
     const kbX = (W - kbW) / 2
     const kbY = view - kbH - 10
     const floor = view - 8
     const rowY = (row: number) => kbY + pad + rh * (row + 0.5) // where feet go
     const left = -cs
     const right = W + cs
-    /* a waiting place beside the keyboard: off the screen where there is no room */
-    const beside = (n: number, side: 1 | -1) => (side < 0 ? kbX - cs * (0.5 + n * 0.65) : kbX + kbW + cs * (0.5 + n * 0.65))
 
     const loads: ((t: number) => void)[] = []
     const el = (cls: string, parent: Element = stage, css = '') => {
@@ -166,20 +180,26 @@ export function startOpening(hero: HTMLElement): () => void {
       if (op != null) e.style.opacity = String(op)
     }
 
-    /* real key order. Phones keep only the letters of the name and one wrong one */
-    const rows: [string, number][] = small ? [['RTUIP', 0], ['ADK', 0.25], ['ZVN', 0.45]] : [['QWERTYUIOP', 0], ['ASDFGHJKL', 0.35], ['ZXCVBNM', 0.8]]
-    const board = el('kb', letters, `left:${kbX}px;top:${kbY}px;width:${kbW}px;height:${kbH}px;font-size:${rh * 0.4}px`)
+    /* real key order, and no key looks special until it is pressed */
+    const rows: [string, number][] = phone ? [['QWERTYUIOP', 0], ['ASDFGHJKL', 0.5], ['ZXCVBNM', 1.5]] : [['QWERTYUIOP', 0], ['ASDFGHJKL', 0.35], ['ZXCVBNM', 0.8]]
+    const gap = phone ? 3 : 4
+    const board = el('kb', letters, `left:${kbX}px;top:${kbY}px;width:${kbW}px;height:${kbH}px;font-size:${phone ? Math.min(u * 0.6, rh * 0.45) : rh * 0.4}px`)
     const keys: Record<string, { n: HTMLElement; x: number; y: number; at: number[] }> = {}
     const key = (name: string, label: string, cls: string, col: number, row: number, w = 1, h = 1) => {
-      const n = el(`key ${cls}`, board, `left:${pad + col * u + 2}px;top:${pad + row * rh + 2}px;width:${w * u - 4}px;height:${h * rh - 7}px`)
+      const n = el(`key ${cls}`, board, `left:${pad + col * u + gap / 2}px;top:${pad + row * rh + 2}px;width:${w * u - gap}px;height:${h * rh - 7}px`)
       n.textContent = label
       keys[name] = { n, x: kbX + pad + (col + w / 2) * u, y: rowY(row), at: [] }
     }
-    rows.forEach(([chars, off], row) => [...chars].forEach((c, i) => key(c, c, 'RAVINDKUPT'.includes(c) ? '' : c === 'Z' ? 'spare bad' : 'spare', off + i, row)))
-    key('back', small ? '\u2190' : '\u2190 Backspace', 'back', small ? 5 : 10, 0, small ? 1 : 2)
-    if (!small) keys.back.n.style.fontSize = `${Math.min(rh * 0.3, u * 0.23)}px`
-    const enterCol = small ? 3.5 : 9.5
-    key('enter', 'Enter \u21b5', 'enter', enterCol, 1, 2.5, 2)
+    rows.forEach(([chars, off], row) => [...chars].forEach((c, i) => key(c, c, c === 'Z' ? 'bad' : '', off + i, row)))
+    const enter = phone ? { col: 7.2, row: 3, w: 2.8, h: 1 } : { col: 9.5, row: 1, w: 2.5, h: 2 }
+    if (phone) {
+      key('back', '\u2190', 'tool', 8.5, 2, 1.5)
+      key('space', 'space', '', 2, 3, 5)
+    } else {
+      key('back', '\u2190 Backspace', 'tool', 10, 0, 2)
+      keys.back.n.style.fontSize = `${Math.min(rh * 0.3, u * 0.23)}px`
+    }
+    key('enter', 'Enter \u21b5', 'tool', enter.col, enter.row, enter.w, enter.h)
 
     const actors: Actor[] = []
     function actor(id: CrewId, tr: Track, o: ActorOptions = {}): Actor {
@@ -207,7 +227,7 @@ export function startOpening(hero: HTMLElement): () => void {
     const onHead = (id: CrewId, feet: number) => feet - (HEAD - lift(id)) * k - 2
 
     /* a pressed key sends its letter up to the crew member's hands, then across to its place in the name */
-    const FLY = 0.38
+    const FLY = 0.36
     const sc0 = Math.min(1, (rh * 0.55) / capH)
     const type = (n: HTMLElement, gl: Glyph, id: CrewId, name: string, t0: number, t: number) => {
       const from = keys[name]
@@ -227,20 +247,81 @@ export function startOpening(hero: HTMLElement): () => void {
     }
     const press = (name: string, t: number) => keys[name].at.push(t)
 
-    /* all of them jump on Enter: five at the back of the key, four in front */
-    const onEnter = (i: number): [number, number] => {
-      const x = kbX + pad + enterCol * u
-      return i < 5 ? [x + (i + 0.5) * u * 0.5, rowY(1) + rh * 0.12] : [x + (i - 4) * u * 0.5, rowY(2)]
-    }
-    const ENTER = 7.1
+    /* the moments of the story */
+    const WRONG = 4.35
+    const BACK = 4.95
+    const RIGHT = 5.15
+    const PUSH = 5.85
+    const HOME = 7.1
+    const ENTER = 7.65
 
-    /* four jumpers type the name, one key after the other */
-    const jumpers: CrewId[] = ['intent', 'clarify', 'facts', 'writer']
-    const pressAt = (i: number) => (i < 8 ? 1.05 + i * 0.17 : 2.65 + (i - 8) * 0.17) // a breath between the two words
+    /* the last letter comes out large and heavy, and lands where the crew has to push it from */
+    /* beside the name they push it sideways; a phone has no room there, so they get under it and heave it up */
+    const slotX = lastG.x + lastG.w / 2
+    const heavy = phone ? 1.9 : 1.6
+    const half = (lastG.w * heavy) / 2
+    const step = cs * 0.55 // between the ranks of pushers
+    const fromX = phone ? slotX + cs * 0.4 : Math.max(slotX + half * 0.6, Math.min(slotX + ch * 2.6, W - half - cs - 3 * step - 4))
+    const fromY = base2 + (phone ? cs * 1.25 : 0)
+    const shove = fromX - slotX
+    const rise = fromY - base2
+    /* where pusher number i stands, at the start and at the end */
+    const scrum = (i: number): [[number, number], [number, number]] => {
+      let x: number, y: number
+      if (phone) {
+        const rank = i < 3 ? 0 : i < 7 ? 1 : 2
+        const place = i - [0, 3, 7][rank]
+        x = Math.min(fromX, W - cs * 1.1) + (place - (rank ? 1.5 : 1)) * cs * 0.55
+        y = fromY + cs * (1.12 + rank * 0.42)
+      } else {
+        const row = i % 3 // three abreast, leaning on the letter
+        x = fromX + half + cs * 0.36 + Math.floor(i / 3) * step + (row === 1 ? 0 : cs * 0.12)
+        y = fromY + (row - 1) * cs * 0.36
+      }
+      return [[x, y], [x - shove, y - rise]]
+    }
+    const push = (i: number): Track => {
+      const [a, b] = scrum(i)
+      return [[PUSH, ...a, 'walk'], [HOME, ...b, 'push']]
+    }
+    /* afterwards: four on Enter, the others cheering next to the keyboard */
+    const onEnter = (i: number): [number, number] => [kbX + pad + (enter.col + ((i + 0.5) * enter.w) / 4) * u, rowY(enter.row) + (phone ? 0 : rh * 0.45)]
+    const nameR = Math.max(...glyphs.flat().map((g) => g.r))
+    const cheerAt = (i: number, stays: boolean): [number, number] => {
+      const side = stays ? 1 : -1
+      const edge = side < 0 ? kbX : kbX + kbW
+      if (beside) return [Math.max(cs * 0.35, Math.min(W - cs * 0.35, edge + side * cs * (0.55 + i * 0.55))), floor]
+      return [stays ? W - cs * (0.4 + i * 0.5) : kbX + cs * (0.6 + i * 1.1), kbY + 3]
+    }
+    const offSide = (x: number) => (x < W / 2 ? left : right)
+
+    const spotOf = (id: keyof typeof STAY): Span => {
+      const r = q(`.m-${id}`).getBoundingClientRect()
+      return [r.left - hr.left, r.top - hr.top]
+    }
+
+    const stayers = ['rav', 'judge', 'thief', 'monitor', 'gate'] as const
+    const isStayer = (id: CrewId): id is keyof typeof STAY => (stayers as readonly CrewId[]).includes(id)
+    /* big beside the name, key-sized with the others, then the size of its seat */
+    const sized = (id: CrewId) => (t: number) => {
+      const own = id === 'judge' && t < PUSH ? lerp(s * big, k, prog(t, 5.45, PUSH)) : k
+      return isStayer(id) ? lerp(own, s, prog(t, 7.85, 8.35)) : own
+    }
+    /* after the last letter: stayers hop to their seats, the rest leave before any text shows */
+    /* seats on top of the name are reached from above: up the right side first */
+    const leave = (id: CrewId, from: [number, number]): Track => {
+      if (!isStayer(id)) return [[8.2, offSide(from[0]), floor, 'hop']]
+      const seat: Track = [[8.35, ...spotOf(id), 'hop']]
+      return id === 'monitor' || id === 'gate' ? seat : [[8.05, Math.min(W - cs * 0.5, nameR + cs * 0.8), glyphs[0][0].base - capH - cs * 0.3, 'hop'], ...seat]
+    }
+
+    /* four jumpers, one of each colour, type the name one key after the other */
+    const jumpers: CrewId[] = ['intent', 'customer', 'cost', 'rav']
+    const pressAt = (i: number) => (i < 8 ? 0.75 + i * 0.23 : 2.66 + (i - 8) * 0.23) // a breath between the two words
     jumpers.forEach((id, j) => {
       const side = j < 2 ? -1 : 1
       const start = kbX + ((j + 0.5) / 4) * kbW
-      const tr: Track = [[0.4, side < 0 ? left - j * cs : right + (j - 2) * cs, rowY(0)], [0.92, start, rowY(0), 'walk']]
+      const tr: Track = [[0.2, side < 0 ? left - j * cs : right + (j - 2) * cs, rowY(0)], [0.62, start, rowY(0), 'walk']]
       let [x, y] = [start, rowY(0)]
       const mine = typed.map((gl, i) => ({ gl, i, t: pressAt(i) })).filter((m) => m.i % 4 === j)
       for (const m of mine) {
@@ -251,49 +332,55 @@ export function startOpening(hero: HTMLElement): () => void {
         press(name, m.t)
       }
       const done = mine[mine.length - 1].t
-      const rest = beside(j % 2, side)
-      const [ex, ey] = onEnter(j)
-      tr.push([done + 0.3, x, y], [done + 0.65, rest, floor, 'hop'], [6.75, rest, floor], [ENTER, ex, ey, 'hop'], [7.25, ex, ey], [7.75, side < 0 ? left : right, floor, 'hop'])
-      const a = actor(id, tr, { gone: 7.75 })
+      const rest: [number, number] = [kbX + kbW + cs * (0.6 + j * 0.6), floor] // to the right, where they will push from
+      tr.push([done + 0.3, x, y], [done + 0.65, ...rest, 'hop'], [5.35, ...rest], ...push(4 + j), [7.3, ...scrum(4 + j)[1]], [ENTER, ...onEnter(j), 'hop'], [7.8, ...onEnter(j)], ...leave(id, onEnter(j)))
+      const a = actor(id, tr, { cheer: [ENTER + 0.02, 7.8], size: sized(id), gone: isStayer(id) ? undefined : 8.2, stay: isStayer(id) ? id : undefined })
       for (const m of mine) {
         const n = letter(m.gl, m.gl.txt)
         load(n, (t) => {
           type(n, m.gl, id, m.gl.txt.toUpperCase(), m.t, t)
-          if (t >= m.t && t < m.t + 0.18) a.up = [m.t, m.t + 0.18]
+          if (t >= m.t && t < m.t + 0.2) a.up = [m.t, m.t + 0.2]
         })
       }
     })
 
-    /* the troublemaker hits a wrong key, two jump on Backspace, the right key is pressed */
-    const big = small ? 1.05 : 1.2
-    const jx = small ? W - 36 : Math.min(W - ch * 0.7, lastG.r + ch * 2.4)
-    /* on phones the stamp goes above the judge; on their sides beside the name; else under him, clear of the buttons on top */
-    const beneath = base2 - ch * big - 56 < 150
-    const roomy = W - lastG.r > 240
-    const crowded = !small && W - 130 < jx + 170 // no room beside the judge: the stamp goes over his head
-    const sx = !small ? Math.min(W - 130, jx + ch * 2.3) : roomy ? lastG.r + 110 : W - 60
-    const sy = crowded ? base2 - ch * big - 90 : !small || roomy ? base2 - capH * 0.75 : beneath ? base2 + 48 : base2 - ch * big - 56
-    const WRONG = 4.45
-    const BACK = 5.35
-    const RIGHT = 5.75
+    /* the troublemaker hits a wrong key */
     const z = keys.Z
-    actor('forger', [[3.75, left, z.y], [4.15, z.x - u * 0.9, z.y, 'walk'], [WRONG - 0.22, z.x - u * 0.9, z.y], [WRONG, z.x, z.y, 'hop'], [5.3, z.x, z.y], [5.75, left, z.y, 'walk']],
-      { cheer: [WRONG + 0.05, 4.9], gone: 5.75, size: () => k * 1.2 })
+    actor('forger', [[3.65, left, z.y], [3.98, z.x - u * 1.2, z.y, 'walk'], [WRONG - 0.22, z.x - u * 1.2, z.y], [WRONG, z.x, z.y, 'hop'], [4.9, z.x, z.y], [5.35, left, z.y, 'walk']],
+      { cheer: [WRONG + 0.05, 4.75], gone: 5.35, size: () => k * 1.2 })
     press('Z', WRONG)
 
-    const bk = keys.back
-    ;(['memory', 'librarian'] as const).forEach((id, i) => {
-      const x = bk.x + (i ? 0.3 : -0.3) * cs
-      const from = x - (small ? u * 0.4 : u * 1.6)
-      actor(id, [[4.7, right + i * cs, bk.y], [5.05, from + i * cs * 0.6, bk.y, 'walk'], [BACK - 0.24, from + i * cs * 0.6, bk.y], [BACK, x, bk.y, 'hop'], [5.8, x, bk.y], [6.25, right + i * cs, bk.y, 'walk']],
-        { cheer: [BACK, 5.75], gone: 6.25 })
-    })
+    /* the judge watches from beside the name and points at the wrong letter */
+    const big = small ? 1.05 : 1.2
+    const jx = small ? W - 36 : Math.min(W - ch * 0.7, lastG.r + ch * 2.4)
+    /* who they all are, front of the scrum first */
+    const crew: [CrewId, Track][] = [
+      ['memory', [[4.45, right, keys.back.y], [4.7, keys.back.x, keys.back.y, 'walk'], [BACK, keys.back.x - cs * 0.3, keys.back.y, 'hop'], [5.4, keys.back.x - cs * 0.3, keys.back.y]]],
+      ['rules', [[4.55, left, keys.R.y], [4.85, keys.R.x - u * 1.2, keys.R.y, 'walk'], [RIGHT - 0.22, keys.R.x - u * 1.2, keys.R.y], [RIGHT, keys.R.x, keys.R.y, 'hop'], [5.45, keys.R.x, keys.R.y]]],
+      ['librarian', [[4.5, right + cs, keys.back.y], [4.75, keys.back.x + cs * 0.3, keys.back.y, 'walk'], [BACK, keys.back.x + cs * 0.3, keys.back.y, 'hop'], [5.45, keys.back.x + cs * 0.3, keys.back.y]]],
+      ['judge', [[3.6, right, base2], [4.1, jx, base2, 'walk'], [5.45, jx, base2]]],
+      ['gate', [[5.3, right, floor], [5.35, right, floor]]],
+      ['thief', [[5.35, right + cs, floor], [5.4, right + cs, floor]]],
+      ['monitor', [[5.4, right + cs * 2, floor], [5.45, right + cs * 2, floor]]],
+    ]
     press('back', BACK)
-
-    const rk = keys.R
-    const checker = actor('rules', [[5.25, left, rk.y], [5.5, rk.x + u * 1.2, rk.y, 'walk'], [RIGHT - 0.24, rk.x + u * 1.2, rk.y], [RIGHT, rk.x, rk.y, 'hop'], [6.15, rk.x, rk.y], [6.5, left, rk.y, 'walk']],
-      { up: [RIGHT, RIGHT + 0.2], gone: 6.5 })
     press('R', RIGHT)
+
+    const count = [0, 0] // cheerers so far on each side
+    crew.forEach(([id, before], n) => {
+      const i = n < 4 ? n : n + 4 // the four typists stand in the middle of the scrum
+      const at7 = cheerAt(count[+isStayer(id)]++, isStayer(id))
+      /* to the far side: down first, then along the floor or the top edge, never across the name */
+      const under: Track = isStayer(id) ? [] : [[7.36, phone ? scrum(i)[1][0] : Math.max(scrum(i)[1][0], nameR + cs * 0.5), at7[1], 'walk']]
+      actor(id, [...before, ...push(i), [7.25, ...scrum(i)[1]], ...under, [7.6, ...at7, 'walk'], [7.8, ...at7], ...leave(id, at7)],
+        {
+          dir: -1, cheer: [7.6, 7.8], size: sized(id), gone: isStayer(id) ? undefined : 8.2, stay: isStayer(id) ? id : undefined,
+          up: id === 'rules' ? [RIGHT, RIGHT + 0.25] : undefined,
+          point: id === 'judge' ? [4.75, 5.2] : undefined,
+          bang: id === 'judge' ? [4.75, 5.15] : undefined,
+        })
+    })
+    press('enter', ENTER)
 
     const wrong = letter(lastG, 'z', '#ff4d5e')
     const fixed = letter(lastG, lastG.txt)
@@ -301,39 +388,40 @@ export function startOpening(hero: HTMLElement): () => void {
     load(wrong, (t) => {
       if (t < BACK + 0.05) {
         type(wrong, lastG, 'forger', 'Z', WRONG, t)
-        if (t > 4.9) wrong.style.transform += ` translateX(${Math.sin(t * 46) * 3}px)`
+        if (t > 4.75) wrong.style.transform += ` translateX(${Math.sin(t * 46) * 3}px)`
         return
       }
-      const e = prog(t, BACK + 0.05, BACK + 0.55)
+      const e = prog(t, BACK + 0.05, BACK + 0.4)
       wrong.classList.add('fly')
-      put(wrong, lastG, lastG.x + lastG.w / 2 + e * 40, lastG.base + e * e * (H - lastG.base) * 0.9, e * 70, 1 - e * 0.3, 1 - prog(e, 0.6, 1))
+      put(wrong, lastG, slotX + e * 40, lastG.base + e * e * (H - lastG.base) * 0.9, e * 70, 1 - e * 0.3, 1 - prog(e, 0.6, 1))
     })
-    load(fixed, (t) => type(fixed, lastG, checker.id, 'R', RIGHT, t))
-
-    /* the judge watches from beside the name, points at the wrong letter, and later joins the others */
-    const spotOf = (id: keyof typeof STAY): Span => {
-      const r = q(`.m-${id}`).getBoundingClientRect()
-      return [r.left - hr.left, r.top - hr.top]
-    }
-    /* big beside the name, key-sized on Enter, then the size of its seat */
-    const sized = (first: number) => (t: number) => (t < 7.25 ? lerp(first, k, prog(t, 6.75, ENTER)) : lerp(k, s, prog(t, 7.25, 7.85)))
-    const toSeat = (id: keyof typeof STAY, i: number): Track => {
-      const [ex, ey] = onEnter(i)
-      return [[ENTER, ex, ey, 'hop'], [7.25, ex, ey], [7.85, ...spotOf(id), 'hop']]
-    }
-    actor('judge', [[3.8, right, base2], [4.35, jx, base2, 'walk'], [6.75, jx, base2], ...toSeat('judge', 4)],
-      { dir: -1, point: [4.9, 5.5], bang: [4.9, 5.35], cheer: [6.25, 6.55], stay: 'judge', size: sized(s * big) })
-    /* the others who stay wait at the sides until Enter */
-    ;(['rav', 'thief', 'monitor', 'gate'] as const).forEach((id, i) => {
-      const side = i < 2 ? -1 : 1
-      const x = beside(1.6 + (i % 2), side)
-      actor(id, [[0.3 + i * 0.05, side < 0 ? left * 2 : W + cs * 2, floor], [1.1 + i * 0.05, x, floor, 'walk'], [6.75, x, floor], ...toSeat(id, 5 + i)],
-        { dir: side < 0 ? 1 : -1, stay: id, cheer: id === 'gate' ? [6.25, 6.55] : undefined, size: sized(k) })
+    load(fixed, (t) => {
+      const from = keys.R
+      const hy = onHead('rules', from.y)
+      fixed.classList.toggle('fly', t < HOME)
+      if (t < RIGHT) return put(fixed, lastG, slotX, base2, 0, 1, 0)
+      if (t < RIGHT + 0.14) {
+        const e = ease(prog(t, RIGHT, RIGHT + 0.14))
+        return put(fixed, lastG, from.x, lerp(from.y + rh * 0.35, hy, e), 0, lerp(sc0, 1, e))
+      }
+      if (t < RIGHT + 0.45) {
+        const e = prog(t, RIGHT + 0.14, RIGHT + 0.45)
+        return put(fixed, lastG, lerp(from.x, fromX, e), lerp(hy, fromY, ease(e)) - Math.sin(e * Math.PI) * 40 * s, 0, lerp(1, heavy, e))
+      }
+      const q = heave(prog(t, PUSH, HOME))
+      /* it rocks while they strain, and pops into its real size as it drops into the gap */
+      const tilt = t > PUSH && t < HOME ? Math.sin(t * 24) * 4 - 4 : 0
+      const size = lerp(heavy, 1, ease(prog(t, HOME - 0.08, HOME)))
+      put(fixed, lastG, lerp(fromX, slotX, q), lerp(fromY, base2, q) + bump(t, HOME, HOME + 0.18) * 6, tilt, size)
     })
-    press('enter', ENTER)
 
     /* ring, pointer line and stamp */
-    const slotX = lastG.x + lastG.w / 2
+    /* on phones the stamp goes above the judge; on their sides beside the name; else under him, clear of the buttons on top */
+    const beneath = base2 - ch * big - 56 < 150
+    const roomy = W - lastG.r > 240
+    const crowded = !small && W - 130 < jx + 170 // no room beside the judge: the stamp goes over his head
+    const sx = !small ? Math.min(W - 130, jx + ch * 2.3) : roomy ? lastG.r + 110 : W - 60
+    const sy = crowded && base2 - ch * big - 90 > 150 ? base2 - ch * big - 90 : !small || roomy ? base2 - capH * 0.75 : beneath ? base2 + 48 : base2 - ch * big - 56
     const rx = Math.max(lastG.w * 0.95, fs * 0.36)
     const ry = capH * 0.72
     const rcy = base2 - capH * 0.45
@@ -341,7 +429,7 @@ export function startOpening(hero: HTMLElement): () => void {
     const red = oval('#ff4d5e')
     const green = oval('#6ff0a8')
     const beam = sprite(`<path d="M${jx - 30 * s * big} ${base2 - 34 * s * big}L${slotX + rx + 6} ${rcy}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="2 9"/>`)
-    const stampS = small ? 0.5 : 1.15
+    const stampS = small ? 0.5 : view < 500 ? 0.7 : 1.15
     const stamp = sprite(`<g><rect x="-108" y="-42" width="216" height="84" rx="14" fill="#0f3b2a" stroke="#6ff0a8" stroke-width="6"/><rect x="-99" y="-33" width="198" height="66" rx="8" fill="none" stroke="#6ff0a8" stroke-width="1.6"/><path d="M-84 1l13 14 24-30" fill="none" stroke="#6ff0a8" stroke-width="9"/><text x="24" y="14" text-anchor="middle" font-family="Almarai,sans-serif" font-weight="800" font-size="40" fill="#6ff0a8">PASS</text></g>`)
 
     const shapes = drawn.querySelector<SVGSVGElement>('.shapes')!
@@ -367,16 +455,16 @@ export function startOpening(hero: HTMLElement): () => void {
       art.style.transform = `translateX(${w}%)`
       wipe.style.opacity = String(0.8 * (1 - prog(t, 1.4, 2.2)))
       shapes.style.opacity = String(ease(prog(t, 0.25, 1)))
-      drawn.style.opacity = String(1 - ease(prog(t, 7, 7.9)))
-      for (const e of words) e.style.opacity = String(ease(prog(t, 7.35, 7.85)))
+      drawn.style.opacity = String(1 - ease(prog(t, 7.85, 8.6)))
+      for (const e of words) e.style.opacity = String(ease(prog(t, 8.36, 8.72)))
 
-      /* the keyboard slides in with a small overshoot and drops away after Enter */
+      /* the keyboard slides in with a small overshoot, shakes when the heavy letter lands, and drops away after Enter */
       const hidden = view - kbY + 16
-      board.style.transform = `translateY(${(1 - ease(prog(t, 0, 0.5)) - bump(t, 0.4, 0.65) * 0.05) * hidden + ease(prog(t, 7.3, 7.8)) * hidden}px)`
+      board.style.transform = `translateY(${(1 - ease(prog(t, 0, 0.45)) - bump(t, 0.36, 0.6) * 0.05) * hidden + bump(t, RIGHT + 0.45, RIGHT + 0.6) * 5 + ease(prog(t, 7.85, 8.2)) * hidden}px)`
       for (const cap of Object.values(keys)) {
         const hit = cap.at.filter((p) => p <= t).pop()
         const d = hit == null ? 1 : t - hit
-        cap.n.style.transform = `translateY(${d < 0.06 ? (d / 0.06) * rh * 0.14 : (1 - ease(prog(d, 0.06, 0.24))) * rh * 0.14}px)`
+        cap.n.style.transform = `translateY(${d < 0.06 ? (d / 0.06) * rh * 0.12 : (1 - ease(prog(d, 0.06, 0.24))) * rh * 0.12}px)`
         cap.n.classList.toggle('lit', d < 0.32)
       }
 
@@ -386,7 +474,7 @@ export function startOpening(hero: HTMLElement): () => void {
         const gone = t < a.tr[0][0] || (a.gone != null && t >= a.gone)
         a.g.style.display = gone ? 'none' : ''
         if (gone) continue
-        const p = at(a.tr, t, rh)
+        const p = at(a.tr, t, phone ? rh * 0.4 : rh) // lower jumps where the name is close above
         const o: Pose = { noProp: true }
         let dir: number = a.dir
         if (p.kind && p.dir) dir = p.dir
@@ -400,11 +488,22 @@ export function startOpening(hero: HTMLElement): () => void {
         let y = p.y
         const during = (span?: Span) => !!span && t > span[0] && t < span[1]
         if (p.kind === 'hop' || during(a.cheer)) o.arms = 'cheer'
+        if (!a.stay && t > HOME && t < 7.3) o.arms = 'cheer'
         if (during(a.cheer)) y -= Math.abs(Math.sin((t - a.cheer![0]) * 14)) * rh * 0.12
         if (during(a.up)) o.arms = 'up'
         if (during(a.point)) o.arms = 'point'
-        /* knees bend before a jump and on landing; everyone holds still and low before Enter */
-        let squash = t > 6.55 && t < 6.75 ? 0.82 : 1
+        /* shoulders to the letter: leaning, feet working, arms out */
+        let lean = 0
+        if (p.kind === 'push') {
+          const i = a.tr[1][0] // any number that differs between pushers keeps their feet out of step
+          o.arms = phone ? 'up' : 'push'
+          o.ph = (t * 3.2 + i + p.x / 40) % 1
+          o.stride = 26
+          dir = -1
+          lean = phone ? Math.sin(t * 13 + p.x) * 5 : -15 - Math.sin(t * 13 + p.y) * 4
+        }
+        /* knees bend before a jump and on landing */
+        let squash = 1
         for (let i = 1; i < a.tr.length; i++)
           if (a.tr[i][3] === 'hop') squash -= 0.18 * (bump(t, a.tr[i - 1][0] - 0.08, a.tr[i - 1][0]) + bump(t, a.tr[i][0], a.tr[i][0] + 0.1))
         /* stayers change to their seated pose on the way down */
@@ -418,7 +517,8 @@ export function startOpening(hero: HTMLElement): () => void {
           }
         }
         a.pose(o)
-        place(a.g, p.x, y, a.size ? a.size(t) : k, 0, undefined, squash)
+        place(a.g, p.x, y, a.size ? a.size(t) : k, lean, undefined, squash)
+        a.g.style.zIndex = String(Math.round(p.y)) // whoever stands lower is in front
         if (a.flip !== dir) {
           a.flip = dir
           a.inner.setAttribute('transform', `scale(${dir} 1)`)
@@ -430,14 +530,13 @@ export function startOpening(hero: HTMLElement): () => void {
         }
       }
 
-      const fix = prog(t, RIGHT + FLY, RIGHT + FLY + 0.1)
-      const ringOp = (t > 4.9 ? 1 : 0) * (1 - prog(t, 6.55, 6.8))
-      place(red, slotX, rcy, 1.5 - 0.5 * ease(prog(t, 4.9, 5.15)), -8, ringOp * (1 - fix))
-      place(green, slotX, rcy, 1, -8, ringOp * fix)
-      beam.style.opacity = t > 4.95 && t < 5.45 ? '1' : '0'
-      const sp = prog(t, 6.2, 6.38)
-      place(stamp, sx, sy, stampS * (1 + (1 - sp * sp) * 1.5 - Math.sin(prog(t, 6.38, 6.5) * Math.PI) * 0.08), -11 - (1 - sp) * 14,
-        (t > 6.2 ? Math.min(1, sp * 2) : 0) * (1 - prog(t, 7, 7.25)))
+      const ringIn = ease(prog(t, 4.75, 5))
+      place(red, slotX, rcy, 1.5 - 0.5 * ringIn, -8, (t > 4.75 ? 1 : 0) * (1 - prog(t, BACK + 0.2, BACK + 0.4)))
+      place(green, slotX, rcy, 1 + bump(t, HOME, HOME + 0.25) * 0.25, -8, (t > HOME ? 1 : 0) * (1 - prog(t, 7.6, 7.8)))
+      beam.style.opacity = t > 4.8 && t < 5.2 ? '1' : '0'
+      const sp = prog(t, 7.18, 7.32)
+      place(stamp, sx, sy, stampS * (1 + (1 - sp * sp) * (small ? 0.5 : 1.2) - Math.sin(prog(t, 7.32, 7.44) * Math.PI) * 0.08), -11 - (1 - sp) * 14,
+        (t > 7.18 ? Math.min(1, sp * 2) : 0) * (1 - prog(t, 7.7, 7.85)))
     }
   }
 
@@ -486,7 +585,7 @@ export function startOpening(hero: HTMLElement): () => void {
     T += Math.min(0.05, (now - last) / 1000)
     last = now
     if (T >= END) return finish()
-    if (T > 7 && video.paused) startFilm()
+    if (T > 7.85 && video.paused) startFilm()
     scene!(T)
   }
 

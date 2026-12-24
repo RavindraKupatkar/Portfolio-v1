@@ -51,6 +51,7 @@
   .stage { z-index: 3; }
   .letters { z-index: 2; text-shadow: none; }
   .sp { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .sp:not(.actor) { z-index: 9999; } /* stamp and rings stay above the crew, which is stacked by depth */
   .sp > svg { width: 1px; height: 1px; overflow: visible; }
   .ltr { position: absolute; left: 0; top: 0; transform-origin: 50% 76.5%; white-space: pre; font-weight: 800; letter-spacing: -0.015em; will-change: transform; }
   .ltr.fly { color: #ffd36b; text-shadow: -2px 0 #2b1730, 2px 0 #2b1730, 0 -2px #2b1730, 0 3px #2b1730; }
@@ -58,11 +59,8 @@
   /* the keyboard the name is typed on, in the outline style of the crew */
   .kb { position: absolute; box-sizing: border-box; border-radius: 14px; background: #4b3f3c; box-shadow: 0 0 0 2px #2b1730, 0 7px 0 2px #2b1730; line-height: 1.1; }
   .key { position: absolute; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; padding-bottom: 0.12em; border: 2px solid #2b1730; border-radius: 0.35em; background: #fff1da; box-shadow: 0 4px 0 #2b1730; color: #2b1730; font-weight: 800; white-space: nowrap; }
-  .key.spare { background: #8f817b; color: #2b1730; }
-  .key.back { background: #ffb4a4; font-size: 0.75em; }
-  .key.enter { background: #ffd36b; }
+  .key.tool { background: #dccbbb; }
   .key.lit { background: #ffd36b; }
-  .key.enter.lit { background: #fff0b8; }
   .key.bad.lit { background: #ff4d5e; color: #fff; }
 
   /* the crew who stay: a zero-size point at the seat or floor, the drawing hangs from it */
