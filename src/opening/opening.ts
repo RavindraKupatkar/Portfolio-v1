@@ -527,7 +527,7 @@ export function startOpening(hero: HTMLElement): () => void {
   }
 
   function finish() {
-    const hadFocus = document.activeElement === skipB
+    const held = document.activeElement as HTMLElement | null
     cancelAnimationFrame(raf)
     scene = null
     waiting = false
@@ -538,7 +538,9 @@ export function startOpening(hero: HTMLElement): () => void {
     buttons().forEach((b) => b.classList.remove('done'))
     skipB.hidden = true
     replayB.hidden = pauseB.hidden = !mayMove()
-    if (hadFocus) replayB.focus({ preventScroll: true })
+    // a control that just went must not take the keyboard's place with it
+    if (held && [skipB, replayB, pauseB].some((b) => b === held && b.hidden))
+      (replayB.hidden ? q('.btn.go') : replayB).focus({ preventScroll: true })
     if (!mayMove()) {
       video.pause()
       video.classList.remove('on')
@@ -595,6 +597,7 @@ export function startOpening(hero: HTMLElement): () => void {
       scene(0)
     } catch (error) {
       console.error(error)
+      hero.classList.remove('paused') // Replay pressed while paused: the button already reads "Pause motion" again
       return finish() // never leave the name outlined and the crew hidden
     }
     run()
@@ -620,9 +623,14 @@ export function startOpening(hero: HTMLElement): () => void {
   on(window, 'hashchange', cutShort)
   // smooth scrolling only once the visitor acts, see base.css
   for (const type of ['pointerdown', 'keydown']) on(window, type, () => root.classList.add('smooth'))
+  const tipped = [...hero.querySelectorAll('.mate button')]
   on(window, 'keydown', (e) => {
-    if ((e as KeyboardEvent).key === 'Escape') cutShort()
+    if ((e as KeyboardEvent).key !== 'Escape') return
+    cutShort()
+    for (const b of tipped) if (b.matches(':hover, :focus')) b.classList.add('shut')
   })
+  // the next hover, focus or tap opens the tooltip again
+  for (const b of tipped) for (const type of ['pointerenter', 'focus', 'click']) on(b, type, () => b.classList.remove('shut'))
   let width = innerWidth
   /* shortcut: a width change mid-build jumps to the end, re-layout the timeline if that ever matters */
   on(window, 'resize', () => {
