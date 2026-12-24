@@ -13,7 +13,9 @@ import sharp from 'sharp'
 const BASE = new URL(process.env.A11Y_URL ?? 'http://localhost:4173').href
 const LANES = 4
 const MAX_FIRST_LOAD = 300 * 1024
-const SECTIONS = ['top', 'map', 'rhb', 'cortexiq', 'work', 'where', 'skills', 'contact']
+const SECTIONS = ['top', 'evaluate', 'samples', 'map', 'projects', 'where', 'skills', 'contact']
+// addresses shared before the page was reordered
+const OLD = ['#rhb', '#cortexiq', '#work', '#rhb-pass', '#rhb-684', '#rhb-team']
 const CASES = ['shut', 'open', 'shut', 'open'] // the gate for each demo customer, in page order
 const csp = JSON.parse(readFileSync(new URL('../firebase.json', import.meta.url))).hosting.headers
   .flatMap((h) => h.headers).find((h) => h.key === 'Content-Security-Policy').value
@@ -66,7 +68,7 @@ const frames = (page) => page.evaluate(() => all('.stage > .sp, .letters > *').m
 
 // body clips sideways overflow, so scrollWidth alone never shows it
 const sideways = (page) => page.evaluate(() => {
-  const out = all('a, button, summary, input, label, h1, h2, h3, p, li, img, figure, .demo')
+  const out = all('a, button, summary, input, label, h1, h2, h3, h4, p, li, img, figure, .demo')
     .filter((e) => {
       if (e.closest('dialog, .skip-link, .sr-only')) return false
       const r = e.getBoundingClientRect()
@@ -599,7 +601,7 @@ task('Layout: text spacing set by the reader (WCAG 1.4.12)', async ({ open, ok }
   await page.addStyleTag({ content: SPACING })
   const out = await sideways(page)
   ok(!out.length, 'no sideways overflow', out.join(', '))
-  const clipped = await page.evaluate(() => all('h1, h2, h3, p, li, figcaption, button, summary, a')
+  const clipped = await page.evaluate(() => all('h1, h2, h3, h4, p, li, figcaption, button, summary, a')
     .filter((e) => !e.closest('.sr-only') && e.checkVisibility())
     .filter((e) => /hidden|clip/.test(getComputedStyle(e).overflow) && (e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 2))
     .map((e) => `${e.tagName}.${e.getAttribute('class')}`))
@@ -709,18 +711,33 @@ task('Headings are stated once, with real spaces', async ({ open, ok }) => {
   }
 })
 
+task('Headings step down one level at a time', async ({ open, ok }) => {
+  const page = await open({ init: seen })
+  const jumps = await page.evaluate(() => {
+    let last = 0
+    return all('h1, h2, h3, h4, h5, h6').filter((h) => {
+      const level = Number(h.tagName[1])
+      const jump = level > last + 1
+      last = level
+      return jump
+    }).map((h) => `${h.tagName} "${h.textContent.trim().slice(0, 30)}"`)
+  })
+  ok(!jumps.length, 'no heading level is skipped', jumps.join(', '))
+})
+
 /* ---- links, files, weight ------------------------------------------------ */
 
 for (const [width, height] of [[390, 844], [1440, 900]])
   task(`In-page links at ${width}`, async ({ open, ok }) => {
     const page = await open({ width, height, motion: 'reduce' })
     await page.waitForSelector('.site-head.on')
-    const links = await page.evaluate(() => [...new Set(all('a[href^="#"]').map((a) => a.getAttribute('href')))])
+    const links = await page.evaluate((old) => [...new Set([...all('a[href^="#"]').map((a) => a.getAttribute('href')), ...old])], OLD)
     const bad = []
     for (const href of links) {
       const r = await page.evaluate((href) => {
         const target = document.getElementById(href.slice(1))
         if (!target) return 'has no target'
+        if (!target.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || !target.offsetHeight) return 'target does not show'
         history.replaceState(null, '', location.pathname)
         scrollTo(0, 0)
         location.hash = href

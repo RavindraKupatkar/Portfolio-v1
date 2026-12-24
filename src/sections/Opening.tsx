@@ -101,19 +101,17 @@ export function Opening() {
         <p className="say">{SITE.say}</p>
         <p className="where">{SITE.where}</p>
         <div className="actions">
-          <a className="btn go" href="#map">See the work</a>
+          <a className="btn go" href="#samples">See the work</a>
           <a className="btn" href={LINKS.resume} target="_blank" rel="noopener">Open resume</a>
           <Mate id="gate" />
         </div>
       </div>
 
       <ul className="proofs">
-        {SITE.proofs.map(({ word, proof, href }) => (
+        {SITE.proofs.map(({ word, line }) => (
           <li key={word}>
-            <a href={href}>
-              <b>{word}</b>{' '}
-              <span>{proof}</span>
-            </a>
+            <b>{word}</b>{' '}
+            <span>{line}</span>
           </li>
         ))}
       </ul>

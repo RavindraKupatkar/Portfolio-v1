@@ -1,12 +1,16 @@
-/* CortexIQ, six more, where, skills, contact. :where keeps every rule at its own specificity. */
-:where(#cortexiq) {
+/* Work samples, projects, where, skills, contact. :where keeps every rule at its own specificity. */
+:where(#samples) {
   .lede { margin-top: 10px; max-width: 40em; color: var(--color-soft); }
-  h3 { margin: 44px 0 8px; font-size: 1.35rem; }
+  h3 { margin: 36px 0 8px; font-size: 1.35rem; }
+  #cortexiq { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--color-line); }
+}
+:where(#cortexiq) {
+  h4 { margin: 32px 0 8px; font-size: 1.1rem; }
   .small { margin-top: 8px; font-size: 14px; color: var(--color-soft); }
 
   .play-btn { margin-top: 16px; min-height: 48px; padding: 0 22px; border-radius: 12px; background: var(--color-gold); font-weight: 700; }
   .waits { display: grid; gap: 14px; margin-top: 16px; }
-  .waits > div { padding: 14px 16px; border: 1px solid var(--color-line); border-radius: 12px; }
+  .waits > div { padding: 14px 16px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-paper); }
   .waits b { display: block; font-size: 1.7rem; font-weight: 800; line-height: 1.2; }
   .track { margin-top: 10px; border-left: 2px solid var(--color-ink); }
   /* both bars on one scale: the length is the number of seconds */
@@ -17,7 +21,7 @@
   .play .reply { animation: show 0.1s linear var(--t) both; }
 
   .steps { display: grid; gap: 22px; margin-top: 16px; }
-  .steps li { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; min-height: 92px; padding: 6px 12px; border: 2px solid var(--color-ink); border-radius: 12px; }
+  .steps li { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; min-height: 92px; padding: 6px 12px; border: 2px solid var(--color-ink); border-radius: 12px; background: var(--color-paper); }
   .steps li + li::before { content: '↓'; content: '↓' / ''; position: absolute; left: 36px; top: -25px; font-weight: 800; }
   /* dark disc: the drawings have cream parts */
   .steps svg, .by svg { flex: none; border-radius: 50%; background: #261d22; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
@@ -25,7 +29,7 @@
   .steps span { flex-basis: 100%; font-size: 14px; font-weight: 700; }
 
   .redact { display: grid; gap: 12px; margin-top: 16px; align-items: center; }
-  .redact figure { height: 100%; padding: 14px 16px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-grey); }
+  .redact figure { height: 100%; padding: 14px 16px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-paper); }
   .redact figcaption { font-weight: 800; }
   .by { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; color: var(--color-check); }
   .mask { display: inline-block; width: 6.5em; height: 1em; vertical-align: -0.15em; border-radius: 3px; background: var(--color-ink); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
@@ -51,7 +55,23 @@
 @keyframes grow { from { transform: scaleX(0); } }
 @keyframes show { from { opacity: 0; } }
 
-:where(#work) {
+:where(#projects) {
+  .large { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin-top: 28px; }
+  .large article { gap: 18px; padding: 22px 18px; }
+  .large h3 { font-size: 1.5rem; }
+  h4 { margin-bottom: 6px; color: var(--color-soft); font-size: 14px; letter-spacing: normal; }
+  .did { padding-left: 18px; list-style: disc; }
+  .did li + li { margin-top: 4px; }
+  .results { padding: 12px 14px; border-radius: 12px; background: var(--color-grey); }
+  .results li + li { margin-top: 8px; }
+  .results b { display: block; font-size: clamp(1.4rem, 7vw, 1.7rem); font-weight: 800; line-height: 1.2; }
+  .large a { font-size: 1.1rem; }
+  /* side by side, the parts of the two cards share their rows */
+  @media (min-width: 900px) {
+    .large { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(6, auto); row-gap: 0; }
+    .large article { display: grid; grid-template-rows: subgrid; grid-row: span 6; align-content: start; }
+    .large article > a { align-self: end; justify-self: start; }
+  }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 18px; margin-top: 28px; }
   article { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 18px 16px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-paper); }
   h3 { font-size: 1.2rem; }

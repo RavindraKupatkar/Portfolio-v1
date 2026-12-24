@@ -1,4 +1,5 @@
 import { Fragment } from 'react'
+import { cardId, PROJECTS } from '../content/projects.ts'
 import { ALSO_IN_CV, SKILLS } from '../content/skills.ts'
 
 const SHORT: Record<string, string> = {
@@ -63,7 +64,7 @@ export function Skills() {
                       {g.projects.map((id) => (
                         <Fragment key={id}>
                           {' '}
-                          <a href={`#${id}`}>{SHORT[id]}</a>
+                          <a href={`#${cardId(PROJECTS.find((p) => p.id === id)!)}`}>{SHORT[id]}</a>
                         </Fragment>
                       ))}
                     </li>

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { PROJECTS } from '../content/projects.ts'
+import { cardId, PROJECTS } from '../content/projects.ts'
 
 /* a sheet of paper with a folded corner and a few lines of text */
 const Sheet = ({ x, y, w = 56, h = 74, lines = true }: { x: number; y: number; w?: number; h?: number; lines?: boolean }) => (
@@ -148,11 +148,58 @@ const DRAWINGS: Record<string, { alt: string; art: ReactNode }> = {
   },
 }
 
-export function MoreWork() {
+/* the two large cards: every row is one part, so the two line up side by side */
+function Large() {
   return (
-    <section id="work" className="band grey">
-      <div className="wrap">
-        <h2>Six more, one drawing each</h2>
+    <div className="large">
+      {PROJECTS.filter((p) => p.problem).map((p) => (
+        <article key={p.id} id={cardId(p)}>
+          <div>
+            <h3>{p.title}</h3>
+            <p className="meta">
+              {p.org}, {p.period}
+            </p>
+          </div>
+          <div>
+            <h4>The problem</h4>
+            <p>{p.problem}</p>
+          </div>
+          <div>
+            <h4>What I did</h4>
+            <ul className="did">
+              {p.did!.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="results">
+            <h4>Results</h4>
+            <ul>
+              {p.results!.map((r) => (
+                <li key={r.label}>
+                  <b>{r.value}</b> {r.label}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h4>Tools</h4>
+            <p className="meta">{p.stack.join(', ')}</p>
+          </div>
+          <a href={p.sample!.href}>{p.sample!.label}</a>
+        </article>
+      ))}
+    </div>
+  )
+}
+
+export function Projects() {
+  return (
+    <section id="projects" className="band grey">
+      {/* the old address of this section */}
+      <div id="work" className="wrap">
+        <h2>Projects</h2>
+        <Large />
         <div className="grid">
           {PROJECTS.filter((p) => p.id in DRAWINGS).map((p) => (
             <article key={p.id} id={p.id}>

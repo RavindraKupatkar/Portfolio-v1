@@ -1,6 +1,6 @@
 # Ravindra Kupatkar, portfolio
 
-One page about an AI engineer's work: an opening in which a cartoon crew builds the page, an agent taken apart, two case studies, six more projects, experience, skills and contact. React, Vite, TypeScript and Tailwind, prerendered to static HTML and served by Firebase Hosting.
+One page about an AI engineer's work: an opening in which a cartoon crew builds the page, how he evaluates agentic systems, two work samples, an agent taken apart, two large and six small project cards, experience, skills and contact. React, Vite, TypeScript and Tailwind, prerendered to static HTML and served by Firebase Hosting.
 
 ## Run
 
@@ -30,7 +30,7 @@ The `verify`, `og` and `icons` scripts need the Playwright browsers: run `npx pl
 |---|---|
 | Name, role, first-screen lines, links, navigation | `src/content/site.ts` |
 | Projects, experience, skills, crew, demo customers | `src/content/` |
-| Headings, captions, RHB figures, CortexIQ waits, drawings, timeline bars | `src/sections/` |
+| Headings, captions, evaluation figures, CortexIQ waits, drawings, timeline bars | `src/sections/` |
 | Colours and font | `src/styles/tokens.css` (design notes in `design-system/MASTER.md`) |
 | Character drawings | `src/crew/figure.ts` |
 
