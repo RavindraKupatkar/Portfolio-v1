@@ -3,6 +3,7 @@ import { PROJECTS } from '../content/projects.ts'
 import { PORTRAIT } from '../content/site.ts'
 
 /* months counted from Jun 2023 up to Dec 2026. A period given only in years covers those whole years. */
+// shortcut: these repeat the dates in projects.ts and "now" ends at Dec 2026, update both when a date changes
 const MONTHS = 43
 const BARS: Record<string, [start: number, end: number]> = {
   contracts: [0, 19],

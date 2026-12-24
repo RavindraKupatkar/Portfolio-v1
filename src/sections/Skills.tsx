@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { ALSO_IN_CV, SKILLS } from '../content/skills.ts'
 
 const SHORT: Record<string, string> = {
@@ -39,34 +40,38 @@ export function Skills() {
         <h2>Skills, on the part where I used them</h2>
         <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}>
           <symbol id="plate" viewBox="0 0 68 34">
-            <path d="M34 1L66 15L34 29L2 15ZM2 15v4l32 14 32-14v-4" />
+            <path d="M34 1L66 15L34 29L2 15ZM2 15v4l32 14 32-14v-4L34 29Z" />
           </symbol>
         </svg>
         <ul className="layers">
-          {SKILLS.map(({ layer, skills }) => (
-            <li key={layer} className={layer === 'Guardrails' || layer === 'Judge and gate' ? 'check' : undefined}>
-              <svg viewBox="0 0 80 100" aria-hidden="true">
-                {/* the lit plate is drawn last, so nothing covers it */}
-                {[5, 4, 3, 2, 1, 0].sort((a) => (a === PLATE[layer] ? 1 : -1)).map((i) => (
-                  <use key={i} href="#plate" x="6" y={4 + i * 11} width="68" height="34" className={i === PLATE[layer] ? 'on' : undefined} />
-                ))}
-                {!(layer in PLATE) && <rect x="1" y="1" width="78" height="98" rx="10" />}
-              </svg>
-              <h3>{layer}</h3>
-              <ul>
-                {grouped(skills).map((g) => (
-                  <li key={g.names[0]}>
-                    <b>{g.names.join(', ')}</b>{' '}
-                    {g.projects.map((id) => (
-                      <a key={id} href={`#${id}`}>
-                        {SHORT[id]}
-                      </a>
-                    ))}
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))}
+          {SKILLS.map(({ layer, skills }) => {
+            const lit = PLATE[layer]
+            return (
+              <li key={layer} className={layer === 'Guardrails' || layer === 'Judge and gate' ? 'check' : undefined}>
+                <svg viewBox="0 0 80 112" aria-hidden="true">
+                  {/* bottom plate first; a gap opens above the lit one so its top shows */}
+                  {[5, 4, 3, 2, 1, 0].map((i) => (
+                    <use key={i} href="#plate" x="6" y={4 + i * 11 + (lit === undefined ? 6 : i < lit ? 0 : 12)} width="68" height="34" className={i === lit ? 'on' : undefined} />
+                  ))}
+                  {lit === undefined && <rect x="1" y="1" width="78" height="110" rx="10" />}
+                </svg>
+                <h3>{layer}</h3>
+                <ul>
+                  {grouped(skills).map((g) => (
+                    <li key={g.names[0]}>
+                      <b>{g.names.join(', ')}</b>
+                      {g.projects.map((id) => (
+                        <Fragment key={id}>
+                          {' '}
+                          <a href={`#${id}`}>{SHORT[id]}</a>
+                        </Fragment>
+                      ))}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            )
+          })}
         </ul>
         <p className="also">Also in my CV: {ALSO_IN_CV.join(', ')}.</p>
       </div>

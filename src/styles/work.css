@@ -18,7 +18,7 @@
 
   .steps { display: grid; gap: 22px; margin-top: 16px; }
   .steps li { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; min-height: 92px; padding: 6px 12px; border: 2px solid var(--color-ink); border-radius: 12px; }
-  .steps li + li::before { content: '↓'; position: absolute; left: 36px; top: -25px; font-weight: 800; }
+  .steps li + li::before { content: '↓'; content: '↓' / ''; position: absolute; left: 36px; top: -25px; font-weight: 800; }
   /* dark disc: the drawings have cream parts */
   .steps svg, .by svg { flex: none; border-radius: 50%; background: #261d22; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .steps .check { border-color: var(--color-check); background: #e0f2ef; color: var(--color-check); }
@@ -36,7 +36,7 @@
     .by { flex-direction: column; text-align: center; }
     .steps { grid-template-columns: repeat(5, 1fr); gap: 24px; }
     .steps li { flex-direction: column; justify-content: flex-start; padding: 12px 8px; text-align: center; }
-    .steps li + li::before { content: '→'; left: -20px; top: 42%; }
+    .steps li + li::before { content: '→'; content: '→' / ''; left: -20px; top: 42%; }
     .steps span { flex-basis: auto; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -76,7 +76,12 @@
   .cols { display: grid; gap: 40px; margin-top: 28px; }
   h3 { font-size: 1.2rem; }
   .axis { position: relative; height: 24px; font-size: 13px; color: var(--color-soft); }
-  .axis span { position: absolute; padding-left: 5px; border-left: 1px solid var(--color-line); }
+  .axis span { position: absolute; top: 0; bottom: 0; padding-left: 5px; border-left: 1px solid var(--color-line); }
+  /* the first two years are 7 months apart, too close for "Jun 2023" on one line */
+  @media (max-width: 480px) {
+    .axis { height: 36px; line-height: 1.25; }
+    .axis span:first-child { width: min-content; }
+  }
   .job { padding-top: 14px; border-top: 3px solid var(--color-ink); }
   .job + .job { margin-top: 28px; }
   .job > p { color: var(--color-soft); font-size: 15px; }
@@ -99,14 +104,14 @@
   border-top: 1px solid var(--color-line);
   .layers { margin-top: 28px; }
   .layers > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 4px 14px; align-items: start; padding-block: 14px; border-top: 1px solid var(--color-line); }
-  .layers > li > svg { grid-row: span 2; width: 56px; height: 70px; fill: var(--color-paper); stroke: #7b8798; stroke-width: 1.5; stroke-linejoin: round; }
+  .layers > li > svg { grid-row: span 2; width: 56px; height: 78px; fill: var(--color-paper); stroke: #7b8798; stroke-width: 1.5; stroke-linejoin: round; }
   use.on { fill: var(--color-ink); stroke: var(--color-ink); }
   rect { fill: none; stroke: var(--color-ink); stroke-width: 3; stroke-dasharray: 7 4; }
   .check use.on { fill: var(--color-check); stroke: var(--color-check); }
   h3 { font-size: 1.1rem; }
   .check h3 { color: var(--color-check); }
   .layers ul { display: flex; flex-wrap: wrap; gap: 2px 26px; }
-  a { display: inline-block; min-width: 24px; margin-right: 8px; padding-block: 2px; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
+  a { display: inline-block; min-width: 24px; margin-right: 4px; padding-block: 2px; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
   .also { margin-top: 24px; color: var(--color-soft); }
 
   @media (min-width: 800px) {
@@ -117,9 +122,14 @@
 
 :where(#contact) {
   position: relative;
-  .stars { position: absolute; inset: 0; fill: var(--color-cream); pointer-events: none; }
+  /* the sky keeps to places with no content: the band's top padding, or a wide screen's empty right side */
+  .stars { position: absolute; top: 0; right: 0; width: 100%; height: clamp(48px, 8vw, 96px); fill: var(--color-cream); pointer-events: none; }
   .stars circle { opacity: 0.6; }
-  .stars path { transform: translate(calc(100% - 90px), 24px); }
+  .stars path { transform: translate(calc(100% - 44px), 8px) scale(0.6); }
+  @media (min-width: 760px) {
+    .stars { width: min(50%, 100% - 620px); height: 220px; }
+    .stars path { transform: translate(calc(100% - 90px), 24px); }
+  }
   .wrap { position: relative; }
   .wrap > p { margin-top: 12px; }
   .mail a { display: inline-block; padding-block: 4px; overflow-wrap: anywhere; font-size: clamp(1.1rem, 4vw, 1.6rem); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
