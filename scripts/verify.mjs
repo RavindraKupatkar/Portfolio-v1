@@ -50,7 +50,7 @@ const state = (page) => page.evaluate(() => {
     name: getComputedStyle(one('#top h1')).color !== 'rgba(0, 0, 0, 0)',
     skip: vis('.skip'),
     replay: vis('.replay'),
-    pause: vis('.pause'),
+    pause: vis('.motion-btn'),
     focus: document.activeElement?.className || document.activeElement?.tagName,
     film: { on: video.classList.contains('on'), paused: video.paused },
   }
@@ -282,18 +282,18 @@ task('Opening: Pause and Play', async ({ open, ok }) => {
   await started(page)
   await page.waitForTimeout(1200)
   ok((await state(page)).opening, 'the opening is still running')
-  await page.click('.pause')
+  await page.click('.motion-btn')
   const a = await frames(page)
   await page.waitForTimeout(500) // nothing must happen, so there is no event to wait for
   ok((await frames(page)) === a, 'Pause freezes the opening')
-  await page.click('.pause')
+  await page.click('.motion-btn')
   await page.waitForFunction((was) => all('.stage > .sp, .letters > *').map((e) => e.style.transform).join() !== was, a)
   ok(true, 'Play resumes it')
   await page.click('.skip')
   await filmShown(page)
-  await page.click('.pause')
-  const after = await page.evaluate(() => ({ film: one('#top video').paused, idle: getComputedStyle(one('.m-rav .armR')).animationPlayState, label: one('.pause').textContent }))
-  ok(after.film && after.idle === 'paused', 'Pause stops the film and the small movements', JSON.stringify(after))
+  await page.click('.motion-btn')
+  const after = await page.evaluate(() => ({ film: one('#top video').paused, idle: getComputedStyle(one('.m-rav .armR')).animationPlayState }))
+  ok(after.film && after.idle === 'paused', 'Pause stops the film and the gestures', JSON.stringify(after))
 })
 
 task('Opening: "See the work" pressed while it plays', async ({ open, ok }) => {
@@ -303,8 +303,8 @@ task('Opening: "See the work" pressed while it plays', async ({ open, ok }) => {
   ok((await state(page)).opening, 'the opening is still running')
   await page.click('.actions .btn.go')
   ok(finished(await state(page)), 'the opening ends')
-  await page.waitForFunction(() => Math.abs(one('#map').getBoundingClientRect().top - 56) < 4)
-  ok(page.url().endsWith('#map'), 'the page goes to #map')
+  await page.waitForFunction(() => Math.abs(one('#samples').getBoundingClientRect().top - 56) < 4)
+  ok(page.url().endsWith('#samples'), 'the page goes to #samples')
 })
 
 task('Opening: a link reached by keyboard', async ({ open, ok }) => {
@@ -394,7 +394,7 @@ task('Opening: reduced motion', async ({ open, ok }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await filmShown(page)
   ok((await state(page)).replay, 'switched off again: controls and film return')
-  for (const button of ['.pause', '.replay']) {
+  for (const button of ['.replay']) {
     await page.focus(button)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.waitForSelector(button, { state: 'hidden' })
@@ -418,13 +418,13 @@ task('Opening: data saver', async ({ open, ok }) => {
 
 task('Opening: error during a Replay pressed while paused', async ({ open, ok }) => {
   const page = await open({ init: seen, allow: /forced by verify/ })
-  await page.click('.pause')
+  await page.click('.motion-btn')
   await page.evaluate(() => { document.createRange = () => { throw new Error('forced by verify') } })
   await page.click('.replay')
   const s = await state(page)
-  const paused = await page.evaluate(() => [one('#top').classList.contains('paused'), one('.pause').textContent])
+  const paused = await page.evaluate(() => [one('#top').classList.contains('paused'), one('.motion-btn').getAttribute('aria-pressed')])
   ok(finished(s) && s.replay, 'ends on the finished page')
-  ok(!paused[0] && paused[1] === 'Pause motion', 'the page moves again, as the button says', String(paused))
+  ok(!paused[0] && paused[1] === 'false', 'the page moves again, as the button says', String(paused))
 })
 
 task('First screen: crew tooltips', async ({ open, ok }) => {
@@ -475,7 +475,7 @@ task('First screen: the four words touch nothing', async ({ open, ok }) => {
       const hidden = [...all('#top h1'), ...['rav', 'judge', 'thief', 'monitor', 'gate'].flatMap((m) => all(`#top .m-${m} svg > *`))]
         .filter((e) => { const r = e.getBoundingClientRect(); return r.height && r.top < head })
         .map((e) => e.closest('.mate, h1').getAttribute('class') ?? 'name')
-      const parts = [...all('#top .proofs b'), ...all('#top .proofs span')]
+      const parts = [...all('#top .proofs b'), ...all('#top .proofs span'), ...all('#top .proofs svg')]
       const words = parts.map((e) => e.getBoundingClientRect())
       const tips = all('#top .tip')
       tips.forEach((t) => (t.style.display = 'block'))
@@ -489,12 +489,12 @@ task('First screen: the four words touch nothing', async ({ open, ok }) => {
       // one selector each, so a renamed class fails here instead of dropping out
       const found = ['.role', '.say', '.where', '.actions .btn.go', '.actions .btn:not(.go)',
         '.m-rav svg > *', '.m-judge svg > *', '.m-thief svg > *', '.m-monitor svg > *', '.m-gate svg > *',
-        '.tip', '.ctrl .skip', '.ctrl .replay', '.ctrl .pause']
+        '.tip', '.ctrl .skip', '.ctrl .replay']
         .flatMap((s) => all(`#top ${s}`))
         .filter((e) => boxes(e).some((r) => words.some((w) => r.width && r.left < w.right && r.right > w.left && r.top < w.bottom && r.bottom > w.top)))
       tips.forEach((t) => (t.style.display = ''))
       return {
-        sound: parts.length === 8 && all('#top .proofs li').length === 4 && words.every((w) => w.width > 1 && w.height > 1),
+        sound: parts.length === 12 && all('#top .proofs li').length === 4 && words.every((w) => w.width > 1 && w.height > 1),
         hidden: [...new Set(hidden)],
         hit: found.map((e) => e.closest('.mate, p, a, .ctrl').getAttribute('class')),
       }
@@ -503,6 +503,86 @@ task('First screen: the four words touch nothing', async ({ open, ok }) => {
     ok(sound && !hit.length, at, sound ? [...new Set(hit)].join(', ') : 'not four words, each with a box')
     if (!spaced) ok(!hidden.length, `${at}: name and crew clear of the header`, hidden.join(', '))
   }
+})
+
+/* ---- the four sentences, and the one button -------------------------------- */
+
+// how each bubble stands: whole, or how many letters are still to come
+const bubbles = (page) => page.evaluate(() => ({
+  state: one('#top .proofs').dataset.say ?? 'finished',
+  shown: all('#top .proofs span, #top .proofs i').every((e) => getComputedStyle(e).opacity === '1'),
+  untyped: [...(CSS.highlights.get('untyped') ?? [])].length,
+}))
+const whole = (b) => b.state === 'finished' && b.shown && !b.untyped
+
+for (const [width, height] of [[390, 844], [1440, 900]])
+  task(`Bubbles: said in turn after the opening at ${width}`, async ({ open, ok }) => {
+    const page = await open({ width, height })
+    const lines = await page.locator('#top .proofs span').allTextContents()
+    await ended(page)
+    await page.evaluate(() => {
+      window.first = [0, 0, 0, 0]
+      window.partly = false
+      window.began = 0
+      const look = () => {
+        const list = one('#top .proofs')
+        if (list.dataset.say === 'play') window.began ||= performance.now()
+        all('span', list).forEach((e, i) => window.began && getComputedStyle(e).opacity > 0 && (window.first[i] ||= performance.now()))
+        window.partly ||= [...(CSS.highlights.get('untyped') ?? [])].some((r) => r.startOffset > 0 && !r.collapsed)
+        if (window.began && !list.dataset.say) window.took = performance.now() - window.began
+        else requestAnimationFrame(look)
+      }
+      look()
+      one('#top .proofs').scrollIntoView({ block: 'center', behavior: 'instant' })
+    })
+    await page.waitForFunction(() => window.took, null, { timeout: 15000 })
+    const r = await page.evaluate(() => ({ first: window.first, partly: window.partly, took: window.took }))
+    ok(r.first.every((t, i) => t && (!i || t > r.first[i - 1] + 500)), 'one speaker after another', r.first.map((t) => Math.round(t - r.first[0])).join(' '))
+    ok(r.partly, 'the sentences type out')
+    ok(r.took < 5200, 'all said in about 4.5 s', `${Math.round(r.took)} ms`)
+    ok(whole(await bubbles(page)) && String(await page.locator('#top .proofs span').allTextContents()) === String(lines), 'all four stay, each sentence whole')
+  })
+
+task('Bubbles: finished at once when the opening is not watched to the end', async ({ open, ok }) => {
+  let page = await open({ init: seen })
+  ok(whole(await bubbles(page)), 'returning visitor')
+  await page.context().close()
+  page = await open()
+  await started(page)
+  await page.click('.skip')
+  ok(whole(await bubbles(page)), 'Skip')
+  await page.click('.replay')
+  await started(page)
+  await page.emulateMedia({ media: 'print' })
+  ok(await page.evaluate(() => all('#top .proofs span, #top .proofs i').every((e) => getComputedStyle(e).opacity === '1')), 'print')
+  await page.context().close()
+  for (const [name, options] of [['reduced motion', { motion: 'reduce' }], ['no JavaScript', { js: false }]]) {
+    page = await open(options)
+    ok(whole(await bubbles(page)), name)
+    await page.context().close()
+  }
+})
+
+task('One Pause motion button for the whole page', async ({ open, ok }) => {
+  const page = await open({ width: 320, height: 568, init: seen })
+  await page.waitForSelector('.site-head.on')
+  const named = await page.getByRole('button', { name: /pause motion|play motion/i }).count()
+  ok(named === 1, 'one button', String(named))
+  const head = await page.evaluate(() => ['.brand', '.motion-btn', '.menu-btn'].map((s) => one(`.site-head ${s}`).getBoundingClientRect().top))
+  ok(Math.max(...head) - Math.min(...head) < 16, 'name, pause and menu on one line at 320', head.map(Math.round).join(' '))
+  await filmShown(page)
+  const covered = await page.evaluate(() => {
+    const boxes = (s) => all(s).map((e) => e.getBoundingClientRect())
+    const over = [...boxes('.site-head'), ...boxes('#top .ctrl button:not([hidden])')]
+    return ['rav', 'judge', 'thief', 'monitor'].filter((m) => boxes(`.m-${m} svg > *`).some((r) => over.some((o) => r.height && r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top)))
+  })
+  ok(!covered.length, 'no seated crew behind a button at 320x568', covered.join(', '))
+  await page.click('.motion-btn')
+  ok(await page.evaluate(() => one('#top video').paused && one('#top').classList.contains('paused') && document.documentElement.classList.contains('still')), 'it stops the first screen and the rest')
+  await page.setViewportSize({ width: 667, height: 375 })
+  await page.evaluate(() => scrollTo(0, 0))
+  const see = await page.evaluate(() => one('#top .btn.go').getBoundingClientRect().bottom)
+  ok(see <= 375, '"See the work" fully visible at 667x375', String(Math.round(see)))
 })
 
 /* ---- demo and waits ------------------------------------------------------ */

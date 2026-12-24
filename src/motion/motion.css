@@ -61,17 +61,23 @@ main > section:not(#top) ~ section { border-top: 3px solid var(--color-ink); }
   .motion .dots[data-fx='play'] .hollow::before { content: ''; position: absolute; inset: -2px; border-radius: 50%; background: var(--color-ink); opacity: 0; animation: turn 300ms ease-out calc(1650ms + var(--c) * 28ms) backwards; }
 
   .motion li[data-fx='wait']::before { clip-path: inset(0 100% 100% 0); }
-  .motion li[data-fx='play']::before { animation: draw 250ms ease-in-out backwards; }
+  .motion li[data-fx='wait']::after { opacity: 0; }
+  /* the line is drawn, then its head lands, then the next one starts */
+  .motion li[data-fx='play']::before { animation: draw 320ms ease-in-out backwards; }
+  .motion li[data-fx='play']::after { animation: show 100ms linear 300ms backwards; }
   /* without a row the arrows arrive one by one as they are scrolled to */
   .motion #rhb-live .loop[data-fx='wait']::before { clip-path: inset(0 0 0 100%); }
   .motion #rhb-live .loop[data-fx='wait']::after { opacity: 0; }
-  .motion #rhb-live .loop[data-fx='play']::before { animation: leftwards 350ms ease-in-out 800ms backwards; }
-  .motion #rhb-live .loop[data-fx='play']::after { animation: show 100ms linear 1130ms backwards; }
+  .motion #rhb-live .loop[data-fx='play']::before { animation: leftwards 350ms ease-in-out 1600ms backwards; }
+  .motion #rhb-live .loop[data-fx='play']::after { animation: show 100ms linear 1930ms backwards; }
   @media (min-width: 900px) {
-    .motion li[data-fx='play']::before { animation-delay: calc(var(--i) * 200ms); }
+    .motion li[data-fx='play']::before { animation-delay: calc(var(--i) * 360ms); }
+    .motion li[data-fx='play']::after { animation-delay: calc(var(--i) * 360ms + 300ms); }
   }
 
-  .motion [data-crew][data-awake] { will-change: transform; transform-origin: 50% 95%; animation: breathe var(--breath, 3s) ease-in-out var(--late, 0s) infinite alternate; }
+  /* a breath is one small step now and then: any curve or transition kept a slow phone busy */
+  .motion [data-crew][data-awake] { will-change: transform; transform-origin: 50% 95%; }
+  .motion [data-crew][data-awake].in { transform: scale(1.015, 1.035); }
   .motion [data-crew][data-fx='wait'] { opacity: 0; }
   .motion [data-crew][data-fx='play'] { overflow: visible; transform-origin: 50% 95%; animation: hop 700ms ease-out calc(var(--i) * 120ms) backwards; }
   .motion [data-crew] .look { transition: translate 120ms ease-out; }
@@ -91,7 +97,6 @@ main > section:not(#top) ~ section { border-top: 3px solid var(--color-ink); }
   85% { transform: translateY(-5px); animation-timing-function: ease-in; }
 }
 @keyframes turn { from { opacity: 1; } }
-@keyframes breathe { to { transform: scale(1.015, 1.035); } }
 @keyframes hop {
   from { opacity: 0; transform: translateY(45%) scale(0.6); }
   25% { opacity: 1; }

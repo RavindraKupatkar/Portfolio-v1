@@ -3,27 +3,28 @@ import type { CrewId } from '../content/crew.ts'
 import { figure } from '../crew/figure.ts'
 import { motion } from './motion.ts'
 
-/* A <use> cannot be reached into, so a figure that has been seen gets its own drawing beside it. */
+/* A <use> cannot be reached into, so a figure that has been seen gets its own drawing beside it.
+   The seated crew on the first screen are drawn already, inside a button that takes the pointer. */
 function enliven(svg: SVGSVGElement) {
-  if (svg.querySelector(':scope > g')) return
   const id = svg.dataset.crew as CrewId
-  svg.setAttribute('viewBox', '-28 -76 70 80')
-  svg.querySelector('use')!.style.display = 'none'
-  svg.insertAdjacentHTML('beforeend', figure(id))
-  // drawn at different moments, so no two breathe in step
-  svg.style.setProperty('--breath', `${(2.6 + Math.random() * 1.6).toFixed(2)}s`)
-  svg.style.setProperty('--late', `${(-Math.random() * 4).toFixed(2)}s`)
+  if (!svg.querySelector(':scope > g')) {
+    svg.setAttribute('viewBox', '-28 -76 70 80')
+    svg.querySelector('use')!.style.display = 'none'
+    svg.insertAdjacentHTML('beforeend', figure(id))
+  }
+  const target: Element = svg.closest('button') ?? svg
 
   const wave = () => {
     const arm = svg.querySelector<SVGGElement>('.armL')!
-    if (!motion.allowed() || arm.getAnimations().length) return
+    // a seated figure's own CSS gesture does not count as a wave
+    if (!motion.allowed() || arm.getAnimations().some((a) => !('animationName' in a))) return
     const rest = arm.innerHTML
     arm.innerHTML = figure(id, { arms: 'up' }).match(/<g class="armL">(.*?)<\/g>/)![1]
     arm.style.transformOrigin = '-9px -24px'
     arm.animate([-55, 8, -22, 8, -22, 0, -55].map((a) => ({ transform: `rotate(${a}deg)` })), { duration: 1200, easing: 'ease-in-out' }).onfinish = () => (arm.innerHTML = rest)
   }
-  svg.addEventListener('pointerenter', wave)
-  svg.addEventListener('click', wave)
+  target.addEventListener('pointerenter', wave)
+  target.addEventListener('click', wave)
 }
 
 /* Drawing and breathing wait until the page rests, a few at a time, so scrolling pays for neither. */
@@ -32,7 +33,8 @@ function wake() {
   if (!motion.allowed()) return
   const asleep = [...document.querySelectorAll<SVGSVGElement>('svg[data-crew][data-live]:not([data-awake])')]
   for (const svg of asleep.slice(0, 3)) {
-    if (svg.dataset.crew) enliven(svg)
+    if (svg.dataset.crew && !svg.dataset.alive) enliven(svg)
+    svg.dataset.alive = '1'
     svg.setAttribute('data-awake', '')
   }
   if (asleep.length > 3) resting = window.setTimeout(wake, 60)
@@ -47,16 +49,18 @@ const awake = () => document.querySelectorAll<SVGSVGElement>('svg[data-awake]:no
 export function startCrew(signal: AbortSignal) {
   addEventListener('scroll', stir, { passive: true, signal })
   const unsubscribe = motion.subscribe(stir)
-  // one blink at a time, somewhere: nothing to pay between blinks
+  // one blink and one breath at a time, somewhere: nothing to pay in between
+  let next = 0
   const blinking = setInterval(() => {
     if (document.hidden || !motion.allowed()) return
     const all = awake()
+    for (let n = Math.ceil(all.length / 8); n-- > 0 && all.length; ) all[next++ % all.length].classList.toggle('in')
     for (let n = Math.ceil(all.length / 12); n-- > 0 && all.length; ) {
       const eyes = all[Math.floor(Math.random() * all.length)].querySelector('.eyes')
       eyes?.classList.add('blink')
       setTimeout(() => eyes?.classList.remove('blink'), 140)
     }
-  }, 350)
+  }, 700)
 
   let frame = 0
   let x = 0

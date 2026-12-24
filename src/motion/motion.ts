@@ -36,7 +36,11 @@ export const motion = {
 export function running(final: string, p: number): string {
   const places = final.split('.')[1]?.length ?? 0
   const t = Math.min(1, Math.max(0, p))
-  const value = Number(final.replaceAll(',', '')) * (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)
+  const to = Number(final.replaceAll(',', ''))
+  // from the smallest figure of the same length, so the count never leaves a gap beside it
+  const digits = String(Math.trunc(to)).length
+  const from = digits > 1 ? 10 ** (digits - 1) : 0
+  const value = from + (to - from) * (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)
   // not toLocaleString: it builds a formatter on every call, and this runs each frame
   const [whole, part] = value.toFixed(places).split('.')
   const grouped = final.includes(',') ? whole.replace(/\B(?=(\d{3})+$)/g, ',') : whole
@@ -186,7 +190,7 @@ const EFFECTS = {
   bar: { ms: 1100, play: (el: HTMLElement) => count(el, 1050) },
   count: { ms: 900, play: (el: HTMLElement) => count(el, 900) },
   dots: { ms: 2500, play: dots },
-  arrow: { ms: 1500, play: order },
+  arrow: { ms: 2000, play: order },
   loop: { ms: 2650, play: round },
   crew: { ms: 1500, play: hop },
 }

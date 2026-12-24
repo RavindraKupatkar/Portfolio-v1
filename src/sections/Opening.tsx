@@ -1,18 +1,25 @@
 import { useEffect, useRef } from 'react'
 import { CREW } from '../content/crew'
 import { LINKS, SITE } from '../content/site'
+import { Crew } from '../crew/Crew'
 import { figure } from '../crew/figure'
+import { watch } from '../motion/motion'
 import { startOpening, STAY } from '../opening/opening'
+
+// who says which of the four words
+const SPEAKERS = { Precision: 'facts', Judgement: 'judge', Ownership: 'librarian', Leadership: 'rav' } as const
 
 /* One of the five who stay. Inline, not <use>, so the idle gestures can move its parts. */
 function Mate({ id }: { id: keyof typeof STAY }) {
   const { name, job } = CREW.find((m) => m.id === id)!
   const { sit, dir, pose } = STAY[id]
   const art = figure(id, { ...pose, sit })
+  const svg = useRef<SVGSVGElement>(null)
+  useEffect(() => watch(svg.current!, 'crew'), []) // the same life as the crew further down
   return (
     <div className={`mate m-${id}`}>
       <button type="button" aria-label={`${name}. ${job}`} onClick={(e) => e.currentTarget.focus()}>
-        <svg viewBox="-29 -58 58 58" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dir < 0 ? `<g transform="scale(-1 1)">${art}</g>` : art }} />
+        <svg ref={svg} data-crew={id} viewBox="-29 -58 58 58" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dir < 0 ? `<g transform="scale(-1 1)">${art}</g>` : art }} />
         <span className="tip" aria-hidden="true">
           <b>{name}</b>
           {job}
@@ -32,7 +39,6 @@ export function Opening() {
       <div className="ctrl">
         <button type="button" className="skip" hidden>Skip</button>
         <button type="button" className="replay" hidden>Replay</button>
-        <button type="button" className="pause" aria-pressed="false" hidden>Pause motion</button>
       </div>
 
       <div className="sky" aria-hidden="true">
@@ -112,6 +118,9 @@ export function Opening() {
           <li key={word}>
             <b>{word}</b>{' '}
             <span>{line}</span>
+            <i aria-hidden="true">
+              <Crew id={SPEAKERS[word]} size={48} />
+            </i>
           </li>
         ))}
       </ul>

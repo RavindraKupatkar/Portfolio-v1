@@ -1,6 +1,8 @@
 /* The 9-second opening and the film. Owns .stage, .letters and .drawn; React never re-renders them. */
 import type { CrewId } from '../content/crew.ts'
 import { createRig, lift, type Pose } from '../crew/figure.ts'
+import { motion } from '../motion/motion.ts'
+import { bubbles } from './bubbles.ts'
 
 /* The five who stay, in the pose they keep. Opening.tsx draws them; the script lands them there. */
 export const STAY: Record<'rav' | 'judge' | 'thief' | 'monitor' | 'gate', { sit: boolean; dir: 1 | -1; pose: Pose }> = {
@@ -92,7 +94,7 @@ export function startOpening(hero: HTMLElement): () => void {
   const video = q<HTMLVideoElement>('video')
   const skipB = q<HTMLButtonElement>('.skip')
   const replayB = q<HTMLButtonElement>('.replay')
-  const pauseB = q<HTMLButtonElement>('.pause')
+  const say = bubbles(q('.proofs'))
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   const events = new AbortController()
   const { signal } = events
@@ -102,7 +104,6 @@ export function startOpening(hero: HTMLElement): () => void {
   let raf = 0
   let scene: ((t: number) => void) | null = null
   let waiting = false // for the font
-  let paused = false
   let off = true // until the observer says the first screen is in view
 
   clearTimeout((window as Window & { openingTimer?: number }).openingTimer)
@@ -549,7 +550,7 @@ export function startOpening(hero: HTMLElement): () => void {
       // every time, as Replay and reduced motion remove .on; the event can arrive after motion was switched off
       video.addEventListener('playing', () => video.classList.toggle('on', mayMove()), { signal })
     }
-    if (!paused && !off && !document.hidden) video.play().catch(() => {})
+    if (!motion.paused() && !off && !document.hidden) video.play().catch(() => {})
   }
 
   function clear() {
@@ -559,7 +560,9 @@ export function startOpening(hero: HTMLElement): () => void {
     hero.querySelectorAll<HTMLElement>('.role, .say, .where, .actions, .proofs').forEach((e) => (e.style.opacity = ''))
   }
 
-  function finish() {
+  /* natural: the opening ran to its end, so the four sentences are still to be said */
+  function finish(natural?: unknown) {
+    if (natural !== true) say.done()
     const held = document.activeElement as HTMLElement | null
     cancelAnimationFrame(raf)
     scene = null
@@ -569,14 +572,15 @@ export function startOpening(hero: HTMLElement): () => void {
     clear()
     drawn.style.opacity = ''
     skipB.hidden = true
-    replayB.hidden = pauseB.hidden = !mayMove()
+    replayB.hidden = !mayMove()
     // a control that just went must not take the keyboard's place with it
-    if (held && [skipB, replayB, pauseB].some((b) => b === held && b.hidden))
+    if (held && [skipB, replayB].some((b) => b === held && b.hidden))
       (replayB.hidden ? q('.btn.go') : replayB).focus({ preventScroll: true })
     if (!mayMove()) {
       video.pause()
       video.classList.remove('on')
     } else if (!off) startFilm()
+    if (natural === true) say.play()
   }
 
   function tick(now: number) {
@@ -584,14 +588,14 @@ export function startOpening(hero: HTMLElement): () => void {
     if (now - last < 15.5) return // 60 fps cap
     T += Math.min(0.05, (now - last) / 1000)
     last = now
-    if (T >= END) return finish()
+    if (T >= END) return finish(true)
     if (T > 7.85 && video.paused) startFilm()
     scene!(T)
   }
 
   function run() {
     cancelAnimationFrame(raf)
-    const stopped = paused || off || document.hidden
+    const stopped = motion.paused() || off || document.hidden
     if (scene && !stopped) {
       last = performance.now()
       raf = requestAnimationFrame(tick)
@@ -601,15 +605,8 @@ export function startOpening(hero: HTMLElement): () => void {
     else if (!scene && !waiting) startFilm()
   }
 
-  function setPaused(value: boolean) {
-    paused = value
-    pauseB.setAttribute('aria-pressed', String(value))
-    pauseB.textContent = value ? 'Play motion' : 'Pause motion'
-  }
-
   function play() {
     waiting = false
-    setPaused(false)
     video.pause()
     video.classList.remove('on')
     if (video.getAttribute('src')) video.currentTime = 0
@@ -617,7 +614,7 @@ export function startOpening(hero: HTMLElement): () => void {
     hero.classList.remove('live')
     skipB.hidden = false
     replayB.hidden = true
-    pauseB.hidden = false
+    say.arm()
     try {
       sessionStorage.setItem('crewSeen', '1')
     } catch {
@@ -629,7 +626,7 @@ export function startOpening(hero: HTMLElement): () => void {
       scene(0)
     } catch (error) {
       console.error(error)
-      hero.classList.remove('paused') // Replay pressed while paused: the button already reads "Pause motion" again
+      hero.classList.remove('paused') // Replay while paused has just unpaused the page
       return finish() // never leave the name outlined and the crew hidden
     }
     run()
@@ -644,16 +641,14 @@ export function startOpening(hero: HTMLElement): () => void {
     replayB.focus({ preventScroll: true })
   })
   on(replayB, 'click', () => {
+    motion.set(false) // asking to see it again is asking for motion
     play()
     ;(scene ? skipB : replayB).focus({ preventScroll: true })
   })
-  on(pauseB, 'click', () => {
-    setPaused(!paused)
-    run()
-  })
-  for (const a of hero.querySelectorAll('.btn.go, .proofs a')) on(a, 'click', cutShort)
+  const unsubscribe = motion.subscribe(run)
+  for (const a of hero.querySelectorAll('.btn.go')) on(a, 'click', cutShort)
   // a link reached by keyboard must be seen
-  on(hero, 'focusin', (e) => (e.target as Element).closest('.actions a, .proofs a') && cutShort())
+  on(hero, 'focusin', (e) => (e.target as Element).closest('.actions a') && cutShort())
   on(window, 'hashchange', cutShort)
   // smooth scrolling only once the visitor acts, see base.css
   for (const type of ['pointerdown', 'keydown']) on(window, type, () => root.classList.add('smooth'))
@@ -680,7 +675,7 @@ export function startOpening(hero: HTMLElement): () => void {
   })
   io.observe(stage) // the first screen, not the hero: under it there may be only words, and the film can rest
 
-  if (mayMove() && root.classList.contains('opening') && !location.hash) {
+  if (mayMove() && !motion.paused() && root.classList.contains('opening') && !location.hash) {
     waiting = true
     skipB.hidden = false
     // a font that fails must not stop the opening: it plays in the fallback font
@@ -692,6 +687,8 @@ export function startOpening(hero: HTMLElement): () => void {
   // leaves the html class alone, so React's development double-run still plays
   return () => {
     events.abort()
+    unsubscribe()
+    say.stop()
     io.disconnect()
     cancelAnimationFrame(raf)
     video.pause()
