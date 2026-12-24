@@ -1,21 +1,13 @@
 import { useEffect, useState } from 'react'
 import { PROJECTS } from '../content/projects.ts'
-import type { CrewId } from '../content/crew.ts'
 import { Crew } from '../crew/Crew.tsx'
+import { CortexRoute } from './CortexRoute.tsx'
 
 const { stack } = PROJECTS.find((p) => p.id === 'cortexiq')!
 
 const WAITS = [
   { label: 'Before, memory in MongoDB', seconds: 7 },
   { label: 'After, Redis and caching', seconds: 3 },
-]
-
-const STEPS: { name: string; crew: CrewId }[] = [
-  { name: 'Intent', crew: 'intent' },
-  { name: 'Clarification', crew: 'clarify' },
-  { name: 'Grounding', crew: 'facts' },
-  { name: 'Response', crew: 'writer' },
-  { name: 'Compliance gate', crew: 'gate' },
 ]
 
 export function Cortex() {
@@ -28,6 +20,9 @@ export function Cortex() {
   return (
     <div id="cortexiq">
       <h3>CortexIQ: follow a request</h3>
+
+      <p>Pick a request and watch it travel through the assistant.</p>
+      <CortexRoute />
 
       <h4>The wait for an answer</h4>
       <p>Short-term agent memory moved from MongoDB to Redis, then token and semantic caching were added.</p>
@@ -59,17 +54,6 @@ export function Cortex() {
       <p role="status" className="sr-only">
         {done && 'Both answers arrived: about 7 seconds before, about 3 seconds after.'}
       </p>
-
-      <h4>Five steps, each one traced</h4>
-      <ol className="steps">
-        {STEPS.map(({ name, crew }) => (
-          <li key={crew} className={crew === 'gate' ? 'check' : undefined}>
-            <Crew id={crew} />
-            <b>{name}</b>
-            {crew === 'gate' && <span>Check: it can reject an answer</span>}
-          </li>
-        ))}
-      </ol>
 
       <h4>Personal data is masked</h4>
       <div className="redact">

@@ -94,6 +94,8 @@ const texts = (page) => page.evaluate(() => {
     const el = node.parentElement
     // .asleep holds the decorative z z z
     if (!node.textContent.trim() || el.closest('.sr-only, .skip-link, .asleep, script, noscript, dialog:not([open])')) continue
+    // on a wide screen the CortexIQ way list is for screen readers only, the drawn map shows it
+    if (el.closest('#cortexiq .way') && innerWidth >= 960) continue
     if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue
     const style = getComputedStyle(el)
     const svg = el.ownerSVGElement
@@ -143,6 +145,8 @@ const ratio = ([r, g, b, a], bg) => {
 async function contrast(page) {
   await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)))
   await page.evaluate(() => document.fonts.ready)
+  // a stuck bar is photographed over text that scrolls out from under it
+  await page.evaluate(() => document.querySelectorAll('#cortexiq .bar').forEach((e) => (e.style.position = 'static')))
   const found = await texts(page)
   const shoot = async () => sharp(await page.screenshot({ fullPage: true }), { limitInputPixels: false }).raw().toBuffer({ resolveWithObject: true })
   const inked = await shoot()
@@ -526,7 +530,7 @@ task('CortexIQ: the two waits', async ({ open, ok }) => {
   await page.waitForSelector('#cortexiq .play-btn:visible')
   await page.evaluate(() => {
     window.said = []
-    const status = one('#cortexiq [role=status]')
+    const status = one('#cortexiq .waits + [role=status]')
     new MutationObserver(() => status.textContent.trim() && window.said.push(status.textContent)).observe(status, { subtree: true, childList: true, characterData: true })
   })
   await page.click('#cortexiq .play-btn')
@@ -539,6 +543,39 @@ task('CortexIQ: the two waits', async ({ open, ok }) => {
   const said = await page.evaluate(() => window.said.length)
   ok((await replies())[0] === '1' && said === 1, 'the status appears once, after the long wait', `${said} times`)
 })
+
+const WAY = 'you orchestrator safety intent confidence context precheck agent gate save reply'
+const LOOP = WAY.replace('confidence context', 'confidence judge confidence followup')
+for (const [width, height] of [[390, 844], [1440, 900]])
+  task(`CortexIQ: follow both requests at ${width}`, async ({ open, ok }) => {
+    const page = await open({ path: '#cortexiq', width, height, motion: 'reduce' })
+    await page.waitForSelector('#cortexiq .follow .go:visible')
+    const read = () => page.evaluate(() => ({
+      passed: [...document.querySelectorAll('#cortexiq .way li.done')].map((e) => e.dataset.box).join(' '),
+      answer: one('#cortexiq .answer').checkVisibility({ visibilityProperty: true }) ? one('#cortexiq .answer').textContent : '',
+      said: one('#cortexiq .follow [role=status]').textContent,
+      chart: one('#cortexiq .chart').checkVisibility(),
+    }))
+    const first = await read()
+    ok(first.passed === WAY && first.chart === width >= 960, 'the clear way shows finished at the start', first.passed)
+    for (const [i, way, reply] of [[1, LOOP, 'Which medicine do you mean?'], [0, WAY, 'Your refill is ready on Friday after 2 pm.']]) {
+      await page.locator('#cortexiq .follow input').nth(i).check()
+      const picked = await read()
+      ok(!picked.passed && !picked.answer, `request ${i + 1}: nothing passed before the run`, picked.passed)
+      await page.click('#cortexiq .follow .go')
+      await page.waitForSelector('#cortexiq .answer:not(.wait)')
+      const r = await read()
+      ok(r.passed === way && r.answer.includes(reply) && r.said.includes(reply), `request ${i + 1}: Run takes its way and answers`, `${r.passed} | ${r.said}`)
+    }
+    const next = () => page.click('#cortexiq .follow button:has-text("Next step")')
+    await page.locator('#cortexiq .follow input').nth(1).check()
+    for (let i = 0; i < 5; i++) await next()
+    await page.waitForTimeout(400) // a step must not move on by itself
+    const r = await read()
+    ok(r.passed === 'you orchestrator safety intent' && r.said.startsWith('Not sure'), 'Next step goes one box at a time', `${r.passed} | ${r.said}`)
+    const out = await sideways(page)
+    ok(!out.length, 'no overflow', out.join(', '))
+  })
 
 /* ---- without JavaScript, and on paper ------------------------------------ */
 

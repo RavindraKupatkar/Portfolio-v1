@@ -20,13 +20,7 @@
   .play .fill { animation: grow var(--t) linear both; }
   .play .reply { animation: show 0.1s linear var(--t) both; }
 
-  .steps { display: grid; gap: 22px; margin-top: 16px; }
-  .steps li { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; min-height: 92px; padding: 6px 12px; border: 2px solid var(--color-ink); border-radius: 12px; background: var(--color-paper); }
-  .steps li + li::before { content: '↓'; content: '↓' / ''; position: absolute; left: 36px; top: -25px; font-weight: 800; }
-  /* dark disc: the drawings have cream parts */
-  .steps svg, .by svg { flex: none; border-radius: 50%; background: #261d22; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .steps .check { border-color: var(--color-check); background: #e0f2ef; color: var(--color-check); }
-  .steps span { flex-basis: 100%; font-size: 14px; font-weight: 700; }
+  .by svg { flex: none; border-radius: 50%; background: #261d22; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 
   .redact { display: grid; gap: 12px; margin-top: 16px; align-items: center; }
   .redact figure { height: 100%; padding: 14px 16px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-paper); }
@@ -38,10 +32,6 @@
     .waits, .redact { grid-template-columns: 1fr 1fr; }
     .redact { grid-template-columns: 1fr 210px 1fr; }
     .by { flex-direction: column; text-align: center; }
-    .steps { grid-template-columns: repeat(5, 1fr); gap: 24px; }
-    .steps li { flex-direction: column; justify-content: flex-start; padding: 12px 8px; text-align: center; }
-    .steps li + li::before { content: '→'; content: '→' / ''; left: -20px; top: 42%; }
-    .steps span { flex-basis: auto; }
   }
   @media (prefers-reduced-motion: reduce) {
     .play-btn { display: none; }

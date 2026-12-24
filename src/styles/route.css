@@ -1,0 +1,89 @@
+/* CortexIQ, follow a request: a column in path order, and on wide screens the whole map. */
+:where(#cortexiq) .follow {
+  margin-top: 16px;
+
+  fieldset { display: flex; flex-wrap: wrap; gap: 10px; }
+  legend { float: left; width: 100%; font-weight: 800; }
+  fieldset label { flex: 1 1 280px; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 14px; border: 2px solid var(--color-line); border-radius: 12px; cursor: pointer; }
+  label:has(:checked) { border-color: var(--color-ink); background: var(--color-grey); }
+  label:has(:focus-visible) { outline: 3px solid #d97b16; outline-offset: 2px; }
+  input { flex: none; width: 24px; height: 24px; accent-color: var(--color-ink); }
+
+  .node { position: relative; min-width: 0; border: 2px solid var(--color-ink); border-radius: 12px; background: var(--color-paper); font-size: 14px; line-height: 1.35; scroll-margin: 70px 0 170px; }
+  /* dark disc: the drawings have cream parts */
+  .node svg { flex: none; border-radius: 50%; background: #261d22; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .name { font-size: 15px; font-weight: 800; line-height: 1.25; }
+  .check .name { color: var(--color-check); }
+  .said { width: fit-content; margin-top: 4px; padding: 2px 8px; border: 2px solid var(--color-check); border-radius: 8px; color: var(--color-check); font-weight: 800; }
+  .unused, .here { margin-top: 4px; font-weight: 700; }
+  .tick { position: absolute; top: -10px; right: -8px; display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--color-ok); border-radius: 50%; background: var(--color-paper); color: var(--color-ok); font-weight: 800; }
+  .node.done { border-color: var(--color-ok); }
+  .node.now { border-color: var(--color-ink); background: #ffe2ae; box-shadow: 0 0 0 3px var(--color-ink); }
+  .node.quiet { border: 2px dashed #8b95a6; background: var(--color-grey); color: var(--color-soft); }
+  .quiet .name { color: var(--color-soft); }
+  .quiet svg { opacity: 0.55; }
+  .node.store { border-style: double; border-width: 6px; }
+
+  .way { display: grid; gap: 26px; margin-top: 20px; }
+  .way li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 12px; }
+  .way li > div { flex: 1; min-width: 0; }
+  .way li + li::before, .node:not(.quiet)::after { content: ''; position: absolute; background: var(--color-ink); }
+  .way li + li::before { left: 32px; top: -28px; width: 14px; height: 26px; clip-path: polygon(38% 0, 62% 0, 62% 55%, 100% 55%, 50% 100%, 0 55%, 38% 55%); }
+  /* the second opinion steps aside, so the way out and back shows in the column too */
+  .way li[data-box='judge'] { margin-left: 28px; border-style: dashed; }
+  .way li[data-box='judge']::before { left: 4px; }
+  .way .store { flex-basis: 100%; padding-top: 6px; border-top: 2px solid var(--color-line); }
+  .chart { display: none; }
+
+  .chat { display: grid; gap: 8px; margin-top: 20px; }
+  .chat p { max-width: min(100%, 30em); padding: 8px 14px; border: 2px solid var(--color-line); border-radius: 14px; }
+  .chat b { display: block; color: var(--color-soft); font-size: 13px; }
+  .chat em { display: block; margin-top: 4px; font-style: normal; font-weight: 700; }
+  .ask { justify-self: start; border-bottom-left-radius: 3px; background: #e8edf5; }
+  .answer { justify-self: end; border-bottom-right-radius: 3px; }
+  .chat .answer { border-color: var(--color-ink); font-weight: 700; }
+  .chat .wait { visibility: hidden; }
+  .chat .answer { scroll-margin: 70px 0 170px; }
+
+  /* stays at the foot of the screen while the map is in view */
+  .bar { position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 10px 12px; border-top: 2px solid var(--color-ink); background: var(--color-paper); }
+  .line { min-height: 3.1em; font-weight: 800; }
+  .bar > div { display: flex; flex-wrap: wrap; gap: 10px; }
+  button { min-height: 48px; padding: 0 22px; border: 2px solid var(--color-ink); border-radius: 12px; font-weight: 700; }
+  button.go { border-color: var(--color-gold); background: var(--color-gold); }
+  [hidden] { display: none; }
+
+  @media (min-width: 960px) {
+    /* still read out, but not seen */
+    .way { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .way li { scroll-margin: 0; }
+    .chart { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 24px; }
+    .chart .node { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-inline: 13px; padding: 10px 8px; text-align: center; }
+    .chart .said { margin-inline: auto; }
+    /* arrows along a row, in the space between two boxes */
+    .chart .node:is([data-box='you'], [data-box='orchestrator'], [data-box='safety'], [data-box='intent'], [data-box='precheck'], [data-box='agent'], [data-box='gate'], [data-box='save'])::after { left: calc(100% + 2px); top: 30px; width: 24px; height: 14px; clip-path: polygon(0 38%, 55% 38%, 55% 0, 100% 50%, 55% 100%, 55% 62%, 0 62%); }
+    .chart .node.quiet::after { content: none; }
+
+    .wires { position: relative; grid-column: 1 / -1; font-size: 13px; font-weight: 800; line-height: 18px; }
+    .wires svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .wires path { fill: none; stroke: #8b95a6; stroke-width: 2; vector-effect: non-scaling-stroke; }
+    .wires path.on { stroke: var(--color-ink); stroke-width: 4; }
+    .wires path.quiet { stroke-dasharray: 6 5; }
+    .wires span { position: absolute; white-space: nowrap; }
+    .fork { grid-row: 2; height: 88px; }
+    .merge { grid-row: 4; height: 48px; }
+    .both { grid-row: 6; height: 36px; }
+    .tip { position: absolute; width: 14px; height: 10px; margin-left: -7px; background: var(--color-ink); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+    .tip.down { bottom: 0; }
+    .tip.up { top: 0; rotate: 180deg; }
+
+    /* beside the store, in the room the last row leaves free */
+    .chat { position: relative; grid-template-columns: 1fr 1fr; align-items: end; min-height: 130px; margin: -130px 0 0 22%; }
+    .bar { flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 18px; }
+    .line { flex: 1; min-height: 0; }
+    .bar > div { flex: none; }
+  }
+  @media print {
+    fieldset, .bar { display: none; }
+  }
+}

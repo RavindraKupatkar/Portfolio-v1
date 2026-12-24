@@ -15,7 +15,7 @@ export const PROJECTS: Project[] = [
     stack: ['TypeScript', 'Azure AI Foundry', 'LLM user simulation', 'LLM-as-Judge', 'PentAGI'],
     problem:
       'Customers should be able to send money and pay bills by simply writing a message. The bank needed proof that the assistant moves money only as the customer asked.',
-    did: ['Built the Scenario Eval Harness in TypeScript.', 'Set up production monitoring and production evals for the pilot.', 'Lead a team of 3 engineers.'],
+    did: ['Built the Scenario Eval Harness in TypeScript.', 'Set up production monitoring and production evals for the pilot.', 'Compared two models over 684 chats and kept the small one.', 'Red-teamed the assistant with PentAGI.', 'Lead a team of 3 engineers.'],
     results: [
       { value: '82% to 96% or higher', label: 'pass rate in three weeks' },
       { value: 'About 7 minutes', label: 'for a full test round, estimated 9 to 19 hours by hand' },
