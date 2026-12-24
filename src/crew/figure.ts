@@ -259,3 +259,9 @@ export function createRig(g: SVGGElement, id: CrewId, sit = false): (pose?: Pose
       for (const [k, v] of Object.entries(at[cls])) el.setAttribute(k, String(v))
   }
 }
+
+/* How far a standing character's head sits from the standard height, for whatever it holds up or hangs from. */
+export function lift(id: CrewId): number {
+  const [, h, leg] = SHAPES[LOOK[id][1]]
+  return 13 - leg - (h - 1) * 18
+}

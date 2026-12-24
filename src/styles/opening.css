@@ -1,3 +1,4 @@
+/* The first screen. html.opening is on while the crew is still carrying things in. */
 .hero {
   position: relative;
   display: flex;
@@ -10,12 +11,108 @@
   background: var(--color-dusk);
   color: var(--color-cream);
 }
-.copy { padding: 64px 24px 76px max(22px, calc((100vw - 1140px) / 2)); }
-.hero h1 { font-size: clamp(54px, min(9.2vw, 16.5vh), 132px); line-height: 0.98; letter-spacing: -0.015em; }
+.hero svg path { stroke-linecap: round; stroke-linejoin: round; }
+.hero :focus-visible { outline-color: #7fe3d2; }
+
+.sky, .sky > *, .drawn > *, .stage, .letters { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sky { z-index: -2; background: url('/media/still.jpg') center / cover; }
+.sky video { max-width: none; object-fit: cover; opacity: 0; }
+.sky video.on { opacity: 1; }
+.drawn { opacity: 0; }
+.opening .drawn, .shapes, .wipe, .wipe > svg, .seg, .pen, .sp { will-change: transform, opacity; }
+.wipe { overflow: hidden; }
+.shade { background: linear-gradient(90deg, rgb(18 12 10 / 0.72), rgb(18 12 10 / 0.35) 45%, rgb(18 12 10 / 0) 70%), linear-gradient(0deg, #130f0d 0, rgb(19 15 13 / 0.55) 45%, rgb(19 15 13 / 0) 68%); }
+
+.copy { --ch: 82px; --fs: clamp(54px, min(9.2vw, 16.5vh), 132px); padding: 64px 24px 76px max(22px, calc((100vw - 1140px) / 2)); text-shadow: 0 1px 12px rgb(15 9 8 / 0.85); }
+.namewrap { position: relative; width: max-content; margin-top: 0.1em; font-size: var(--fs); }
+.hero h1 { font-size: 1em; line-height: 0.98; letter-spacing: -0.015em; }
 .hero .ln { display: block; width: max-content; }
 .role { margin-top: 14px; font-size: clamp(20px, 2.2vw, 28px); font-weight: 700; line-height: 1.25; color: #ffc46b; }
 .say { margin-top: 8px; max-width: 34em; font-size: clamp(16px, 1.35vw, 19px); }
 .where { margin-top: 6px; max-width: 42em; font-size: 15px; color: #e9d9c2; }
-.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.actions { position: relative; display: flex; flex-wrap: wrap; gap: 12px; width: max-content; max-width: 100%; margin-top: 20px; }
 .btn { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border: 2px solid var(--color-cream); border-radius: 12px; background: rgb(20 14 12 / 0.55); color: var(--color-cream); font-weight: 700; text-shadow: none; }
 .btn.go { background: var(--color-gold); border-color: var(--color-gold); color: #1d1210; }
+
+.opening .hero h1 { color: transparent; -webkit-text-stroke: 1.4px var(--color-cream); text-shadow: none; }
+.opening .hero .btn:not(.done) { border-style: dashed; background: rgb(20 14 12 / 0.5); color: var(--color-cream); }
+.opening .hero .btn.go:not(.done) { border-color: var(--color-gold); }
+.opening .mate { visibility: hidden; }
+
+.stage, .letters { overflow: hidden; pointer-events: none; }
+.stage { z-index: 3; }
+.letters { z-index: 2; text-shadow: none; }
+.seg, .pen, .sp { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.seg { background: #ffe9c4; }
+.pen { width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: #ffd36b; }
+.sp > svg { width: 1px; height: 1px; overflow: visible; }
+.ltr { position: absolute; left: 0; top: 0; transform-origin: 50% 76.5%; white-space: pre; font-weight: 800; letter-spacing: -0.015em; will-change: transform; }
+.hero .ghostbtn { position: absolute; left: 0; top: 0; margin: 0; }
+
+/* the crew who stay: a zero-size point at the seat or floor, the drawing hangs from it */
+.mate { position: absolute; z-index: 4; width: 0; height: 0; text-shadow: none; }
+.mate button { position: absolute; bottom: 0; left: calc(var(--ch) * -0.45); width: calc(var(--ch) * 0.9); height: var(--ch); border-radius: 10px; }
+.mate svg { position: absolute; bottom: 0; left: calc(var(--ch) * -0.05); width: var(--ch); height: var(--ch); overflow: visible; pointer-events: none; }
+.tip { position: absolute; bottom: calc(100% + 6px); left: 50%; display: none; width: max-content; max-width: min(250px, 70vw); transform: translateX(var(--tx, -50%)); padding: 6px 10px; border-radius: 9px; background: var(--color-cream); color: #22140f; font-size: 13px; line-height: 1.35; letter-spacing: normal; text-align: left; }
+.tip b { display: block; }
+.mate button:hover .tip, .mate button:focus .tip { display: block; }
+/* seat points, in em of the name size: the measured ink tops of R, the d ascender and the a */
+.m-rav { left: 0.37em; top: 0.115em; }
+.m-judge { left: 3.14em; top: 0.115em; }
+.m-thief { left: 4.08em; top: 0.303em; --tx: -70%; }
+.m-monitor { left: calc(100% + 0.62em); top: 1.6em; --tx: -80%; }
+.m-monitor::after { content: ''; position: absolute; left: -26px; top: 1px; width: 56px; height: 6px; border-radius: 3px; background: #fff1da; }
+.m-gate { left: calc(100% + 46px); top: 64px; --tx: -60%; }
+
+.ctrl { position: absolute; top: 60px; right: 12px; z-index: 6; display: flex; gap: 8px; }
+.ctrl button { min-height: 40px; padding: 0 14px; border: 1px solid rgb(255 243 223 / 0.6); border-radius: 9px; background: rgb(20 14 12 / 0.72); font-size: 14px; font-weight: 700; }
+
+/* lasting motion, all stopped by .paused */
+@media (prefers-reduced-motion: no-preference) {
+  .live .mate .bob { animation: crew-breathe 2.6s ease-in-out infinite; }
+  .live .m-rav .armR, .live .m-rav .armL { animation: crew-type 0.34s ease-in-out infinite alternate; }
+  .live .m-rav .armL { animation-delay: -0.34s; }
+  .live .m-judge .prop { animation: crew-tap 2.4s ease-in-out infinite; transform-origin: 11px -17px; }
+  .live .m-thief .prop { animation: crew-fish 3.2s ease-in-out infinite; transform-origin: 8px -10px; }
+  .live .m-monitor .trace { animation: crew-blink 2.2s ease-in-out infinite; }
+  .live .m-gate .armR { animation: crew-wave 3.4s ease-in-out infinite; transform-origin: 7px -24px; }
+  .paused * { animation-play-state: paused !important; }
+}
+@keyframes crew-breathe { 50% { transform: translateY(-1.3px); } }
+@keyframes crew-type { to { transform: translateY(-2px); } }
+@keyframes crew-tap { 0%, 70%, 100% { transform: rotate(0); } 80% { transform: rotate(-22deg); } 88% { transform: rotate(6deg); } }
+@keyframes crew-fish { 50% { transform: rotate(-7deg); } 70% { transform: rotate(3deg); } }
+@keyframes crew-blink { 50% { opacity: 0.35; } }
+@keyframes crew-wave { 0%, 62%, 100% { transform: rotate(0); } 70%, 86% { transform: rotate(-34deg); } 78% { transform: rotate(-8deg); } }
+
+@media (max-width: 600px) {
+  .copy { --ch: 60px; --fs: 58px; padding: 64px 16px 70px 20px; }
+  .where { font-size: 14px; }
+  .btn { padding: 0 18px; }
+  .m-gate { left: calc(100% + 26px); top: 58px; }
+  .m-rav, .m-judge { top: 0.09em; }
+  .m-thief { top: 0.278em; }
+}
+/* the narrowest phones: a smaller name keeps the monitor on screen, and the gatekeeper stands under the buttons */
+@media (max-width: 374px) {
+  .copy { --fs: 52px; }
+  .m-gate { left: calc(100% - 20px); top: calc(100% + 70px); }
+}
+@media (max-height: 500px) {
+  .copy { --ch: 56px; --fs: min(15.5vh, 8vw); padding-top: 36px; padding-bottom: 22px; }
+  .role { margin-top: 6px; font-size: 19px; }
+  .say { margin-top: 2px; font-size: 15px; }
+  .where { margin-top: 2px; font-size: 13px; }
+  .actions { margin-top: 10px; }
+  .btn { height: 42px; }
+  .m-gate { top: 52px; }
+  .m-rav, .m-judge { top: 0.09em; }
+  .m-thief { top: 0.278em; }
+}
+@media print {
+  .site-head, .ctrl, .stage, .letters, .sky { display: none; }
+  .hero { min-height: 0; background: none; color: var(--color-ink); }
+  .hero :is(.copy, .role, .where) { color: var(--color-ink); text-shadow: none; }
+  .hero h1 { color: var(--color-ink) !important; -webkit-text-stroke: 0 !important; }
+  .hero .btn { border-color: var(--color-ink) !important; background: none !important; color: var(--color-ink) !important; }
+}
