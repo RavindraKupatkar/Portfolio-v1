@@ -29,7 +29,7 @@ export const PROJECTS: Project[] = [
     id: 'bank-search',
     title: 'Bank product search',
     org: 'Tata Consultancy Services',
-    summary: 'Search over bank product documents, replacing a keyword search.',
+    summary: 'Search over bank products with RAG, replacing a keyword search.',
     numbers: [
       { value: '10,000+', label: 'queries a month' },
       { value: 'about 40%', label: 'better contextual accuracy' },
@@ -53,7 +53,7 @@ export const PROJECTS: Project[] = [
     title: 'Vehicle complaint classification',
     org: 'Tata Consultancy Services',
     period: '2024 to 2025',
-    summary: 'Sorts customer complaints about vehicles into issue types.',
+    summary: 'Sorts NHTSA vehicle complaints into issue types.',
     numbers: [
       { value: '90%+', label: 'accuracy across 30+ issue domains' },
       { value: '100,000+', label: 'records classified' },

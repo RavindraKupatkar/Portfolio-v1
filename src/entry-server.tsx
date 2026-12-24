@@ -58,7 +58,8 @@ export function jsonLd(): string {
         '@type': 'CreativeWork',
         name: project.title,
         description: project.summary,
-        author: { '@id': `${SITE.url}/#person` },
+        // the RHB assistant is the bank's product, worked on and not authored
+        [project.id === 'rhb' ? 'contributor' : 'author']: { '@id': `${SITE.url}/#person` },
       },
     })),
   }

@@ -102,7 +102,7 @@ export function Cortex() {
           </figure>
         </div>
         <p className="small">The name and ID are made up.</p>
-        <p className="small">Built with {stack.join(', ')}. Traces in Grafana use Tempo and Loki.</p>
+        <p className="small">Built with {stack.filter((s) => s !== 'Grafana').join(', ')}. Traced in Grafana with Tempo and Loki.</p>
       </div>
     </section>
   )

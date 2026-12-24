@@ -39,7 +39,7 @@ const LAYERS: Layer[] = [
     icon: [-30, 24].map((x) => [8, -2, -12].map((y) => <ellipse key={`${x} ${y}`} className="face" cx={x} cy={y} rx="22" ry="9" />)),
   },
   {
-    title: 'Tools', text: 'Transfers, bills, and how tools can be attacked', crew: 'forger', role: 'attacking it', href: '#agentshield', link: 'See AgentShield',
+    title: 'Tools', text: 'Actions the agent can take, and how they are attacked', crew: 'forger', role: 'attacking it', href: '#agentshield', link: 'See AgentShield',
     icon: [[-44, -4], [-6, -22], [-6, 14], [32, -4]].map(([x, y]) => (
       <path key={`${x} ${y}`} className="face" d={`M${x} ${y}l14-8 14 8-14 8zM${x} ${y}v11l14 8v-11M${x + 28} ${y}v11l-14 8`} />
     )),
@@ -49,7 +49,7 @@ const LAYERS: Layer[] = [
     icon: <path d={[0, 1, 2, 3, 4, 5, 6].map((i) => `M${18 * i - 88} ${7.6 * i - 9}l60-30M${18 * i - 88} ${9 - 7.6 * i}l60 30`).join('')} />,
   },
   {
-    title: 'Judge', text: 'A model grades the whole chat and must quote it', crew: 'judge', href: '#rhb', link: 'See the RHB eval harness', check: true,
+    title: 'Judge', text: 'A model grades the whole chat and must quote it for each criticism', crew: 'judge', href: '#rhb', link: 'See the RHB eval harness', check: true,
     icon: (
       <>
         <ellipse className="face" cx="-8" cy="-8" rx="30" ry="17" />
@@ -58,7 +58,7 @@ const LAYERS: Layer[] = [
     ),
   },
   {
-    title: 'Gate', text: '8 release checks before anything is deployed', crew: 'gate', href: '#rhb', link: 'See the RHB release gate', check: true,
+    title: 'Gate', text: '8 release checks before the assistant is deployed', crew: 'gate', href: '#rhb', link: 'See the RHB release gate', check: true,
     icon: <path className="thick" d="M-42 10v-40M42 10v-40M-42-22h84M-42-10h84M-42 2h84" />,
   },
 ]

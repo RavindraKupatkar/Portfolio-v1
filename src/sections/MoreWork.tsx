@@ -26,7 +26,7 @@ const app = (x: number, y: number) => (
 
 const DRAWINGS: Record<string, { alt: string; art: ReactNode }> = {
   'bank-search': {
-    alt: 'A question goes to the product documents and an answer comes back from the source',
+    alt: 'A question goes to the product documents and an answer comes back',
     art: (
       <>
         <rect className="pt" x="6" y="36" width="140" height="40" rx="20" />
@@ -37,7 +37,7 @@ const DRAWINGS: Record<string, { alt: string; art: ReactNode }> = {
         <Sheet x={258} y={34} />
         <path className="ln" d="M248 114v30m-5-8l5 8 5-8" />
         <rect className="key" x="130" y="148" width="204" height="40" rx="6" />
-        <text className="b" x="232" y="173" textAnchor="middle">answer from source</text>
+        <text className="b" x="232" y="173" textAnchor="middle">answer</text>
       </>
     ),
   },

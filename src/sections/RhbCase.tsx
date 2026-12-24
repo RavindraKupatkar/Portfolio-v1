@@ -73,7 +73,7 @@ function Demo() {
         <button type="button" onClick={() => setRun({ id: c.id, step: reducedMotion() ? end - 1 : 1 })}>
           2. Run the chat
         </button>
-        <p role="status">{done ? `Result: gate ${result}.` : run.step ? 'Running the chat.' : 'Ready. Press run.'}</p>
+        <p role="status">{done ? `Result: chat ${result === 'open' ? 'passed' : 'failed'}, gate ${result}.` : run.step ? 'Running the chat.' : 'Ready. Press run.'}</p>
       </div>
       <p className="made">Illustration with a made-up chat and fixed logic. No AI is called, and this is not a record of the RHB product.</p>
 
@@ -243,9 +243,9 @@ export function RhbCase() {
         <ul className="more">
           <li id="rhb-team"><b>3</b> engineers in the team I lead.</li>
           <li><b>8</b> release checks on money safety, hallucination and judge reliability, endorsed in October 2026 as the deployment gate.</li>
-          <li><b>100</b> attack scenarios in 5 languages, including Malay, Manglish and Tamil.</li>
+          <li><b>100</b> attack scenarios in 5 languages, including Malay, Manglish and Tamil. The assistant was also red-teamed with PentAGI.</li>
           <li id="rhb-684"><b>684</b> chats compared, and the assistant stayed on the small model: the larger one added no pass-rate gain at several times the cost.</li>
-          <li><b>94%</b> of the time the biller code read from a bill photo was payable, and it was never wrong and payable, across 144 trials. Earlier work.</li>
+          <li><b>94%</b> of the time, the biller code read from a bill photo was payable. Across 144 trials, no wrong code was ever payable. Earlier work.</li>
         </ul>
       </div>
     </section>
