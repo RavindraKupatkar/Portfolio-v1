@@ -1,0 +1,786 @@
+/**
+ * Is the built page fit to publish?
+ *
+ *   npm run build && npx vite preview     then     npm run verify
+ *   (another address: A11Y_URL=http://localhost:4173)
+ *
+ * Every task holds at most one page at a time, so LANES is also the number of open pages.
+ */
+import { readFileSync } from 'node:fs'
+import { chromium, firefox, webkit } from 'playwright'
+import sharp from 'sharp'
+
+const BASE = new URL(process.env.A11Y_URL ?? 'http://localhost:4173').href
+const LANES = 4
+const MAX_FIRST_LOAD = 300 * 1024
+const SECTIONS = ['top', 'map', 'rhb', 'cortexiq', 'work', 'where', 'skills', 'contact']
+const CASES = ['shut', 'open', 'shut', 'open'] // the gate for each demo customer, in page order
+const csp = JSON.parse(readFileSync(new URL('../firebase.json', import.meta.url))).hosting.headers
+  .flatMap((h) => h.headers).find((h) => h.key === 'Content-Security-Policy').value
+
+const tasks = []
+const task = (name, fn, engine = chromium) => tasks.push({ name, fn, engine })
+
+/* ---- helpers ------------------------------------------------------------- */
+
+const seen = () => { try { sessionStorage.setItem('crewSeen', '1') } catch { /* blocked */ } }
+
+// a selector that matches nothing throws, so no check can pass by finding nothing
+const helpers = () => {
+  window.all = (s, root = document) => {
+    const found = [...root.querySelectorAll(s)]
+    if (!found.length) throw new Error(`nothing matches ${s}`)
+    return found
+  }
+  window.one = (s, root) => window.all(s, root)[0]
+}
+
+const state = (page) => page.evaluate(() => {
+  const vis = (s) => one(s).checkVisibility({ visibilityProperty: true })
+  const video = one('#top video')
+  return {
+    opening: document.documentElement.classList.contains('opening'),
+    actors: document.querySelectorAll('.stage .actor').length,
+    left: document.querySelectorAll('.stage > *, .letters > *, .drawn .wipe').length,
+    crew: all('.mate').every((m) => getComputedStyle(m).visibility === 'visible'),
+    name: getComputedStyle(one('#top h1')).color !== 'rgba(0, 0, 0, 0)',
+    skip: vis('.skip'),
+    replay: vis('.replay'),
+    pause: vis('.pause'),
+    focus: document.activeElement?.className || document.activeElement?.tagName,
+    film: { on: video.classList.contains('on'), paused: video.paused },
+  }
+})
+const finished = (s) => !s.opening && s.left === 0 && s.crew && s.name
+const started = (page) => page.waitForSelector('.stage .actor', { state: 'attached' })
+const ended = (page, timeout = 12000) =>
+  page.waitForFunction(() => !document.documentElement.classList.contains('opening') && !document.querySelector('.stage > *, .letters > *'), null, { timeout })
+const filmShown = (page) =>
+  page.waitForFunction(() => {
+    const v = one('#top video')
+    return v.classList.contains('on') && !v.paused && getComputedStyle(v).opacity === '1'
+  })
+const frames = (page) => page.evaluate(() => all('.stage > .sp, .letters > *').map((e) => e.style.transform).join())
+
+// body clips sideways overflow, so scrollWidth alone never shows it
+const sideways = (page) => page.evaluate(() => {
+  const out = all('a, button, summary, input, label, h1, h2, h3, p, li, img, figure, .demo')
+    .filter((e) => {
+      if (e.closest('dialog, .skip-link, .sr-only') || e.classList.contains('skip-link')) return false
+      const r = e.getBoundingClientRect()
+      return r.width > 1 && e.checkVisibility({ visibilityProperty: true }) && (r.right > innerWidth + 1 || r.left < -1)
+    })
+    .map((e) => `${e.tagName}.${e.getAttribute('class')} "${e.textContent.trim().slice(0, 24)}"`)
+  if (document.documentElement.scrollWidth > innerWidth + 1) out.push('the page scrolls sideways')
+  return out.slice(0, 4)
+})
+
+/* Every piece of visible text: its colour, size and boxes in page coordinates. */
+const texts = (page) => page.evaluate(() => {
+  const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })
+  const rgba = (colour) => {
+    ctx.clearRect(0, 0, 1, 1)
+    ctx.fillStyle = colour
+    ctx.fillRect(0, 0, 1, 1)
+    return [...ctx.getImageData(0, 0, 1, 1).data]
+  }
+  const found = []
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  for (let node; (node = walk.nextNode());) {
+    const el = node.parentElement
+    // .asleep holds the decorative z z z
+    if (!node.textContent.trim() || el.closest('.sr-only, .skip-link, .asleep, script, noscript, dialog:not([open])')) continue
+    if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue
+    const style = getComputedStyle(el)
+    const svg = el.ownerSVGElement
+    const range = document.createRange()
+    range.selectNodeContents(node)
+    const rects = [...range.getClientRects()]
+      .map((r) => ({ x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }))
+      .filter((r) => r.w > 2 && r.h > 2 && r.x + r.w > 0 && r.y >= 0)
+    if (!rects.length) continue
+    const colour = rgba(svg ? style.fill : style.color)
+    // an outlined, see-through name is drawn by its stroke
+    if (!colour[3]) continue
+    for (let e = el; e; e = e.parentElement) colour[3] *= Number(getComputedStyle(e).opacity)
+    const size = parseFloat(style.fontSize) * (svg ? el.getScreenCTM().a : 1)
+    const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700)
+    // what is under the letters on paper: white, unless a box insists on printing its colour
+    let paper = [255, 255, 255]
+    for (let e = el; e; e = e.parentElement) {
+      const s = getComputedStyle(e)
+      if (s.printColorAdjust === 'exact' && rgba(s.backgroundColor)[3] === 255) {
+        paper = rgba(s.backgroundColor)
+        break
+      }
+    }
+    found.push({ text: node.textContent.trim().slice(0, 30), colour, paper, halo: style.textShadow !== 'none', need: large ? 3 : 4.5, rects })
+  }
+  if (!found.length) throw new Error('no visible text found')
+  return found
+})
+
+const lum = (r, g, b) => [r, g, b]
+  .map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+  .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0)
+const ratio = ([r, g, b, a], bg) => {
+  const k = a / 255
+  const [x, y] = [lum(r * k + bg[0] * (1 - k), g * k + bg[1] * (1 - k), b * k + bg[2] * (1 - k)), lum(...bg)].sort((m, n) => n - m)
+  return (x + 0.05) / (y + 0.05)
+}
+
+/*
+  Photographs the page with its letters and without them. The pixels that differ are the letters, so
+  what is measured is what lies under them. Text with a shadow is read the way the eye reads it (WCAG
+  counts a halo): against the pixels 2px around each letter.
+*/
+async function contrast(page) {
+  await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)))
+  await page.evaluate(() => document.fonts.ready)
+  const found = await texts(page)
+  const shoot = async () => sharp(await page.screenshot({ fullPage: true }), { limitInputPixels: false }).raw().toBuffer({ resolveWithObject: true })
+  const inked = await shoot()
+  // not addStyleTag: it never returns when JavaScript is off
+  await page.evaluate(() => document.head.appendChild(Object.assign(document.createElement('style'), {
+    textContent: '*, *::before, *::after { -webkit-text-fill-color: transparent !important; -webkit-text-stroke: 0 !important; text-decoration-color: transparent !important; transition: none !important } svg text { fill: transparent !important }',
+  })).sheet)
+  const { data, info } = await shoot()
+  const at = (px, py) => (py * info.width + px) * info.channels
+  const isLetter = (i) => Math.abs(data[i] - inked.data[i]) + Math.abs(data[i + 1] - inked.data[i + 1]) + Math.abs(data[i + 2] - inked.data[i + 2]) > 8
+  const around = [[-2, 0], [2, 0], [0, -2], [0, 2]]
+  const low = []
+  for (const { text, colour, need, halo, rects } of found) {
+    const ratios = []
+    for (const { x, y, w, h } of rects)
+      for (let py = Math.max(2, Math.ceil(y)); py < Math.min(info.height - 2, y + h); py++)
+        for (let px = Math.max(2, Math.ceil(x)); px < Math.min(info.width - 2, x + w); px++) {
+          if (!isLetter(at(px, py))) continue
+          const under = halo ? around.map(([dx, dy]) => at(px + dx, py + dy)).filter((i) => !isLetter(i)) : [at(px, py)]
+          const source = halo ? inked.data : data
+          for (const i of under) ratios.push(ratio(colour, [source[i], source[i + 1], source[i + 2]]))
+        }
+    // the worst 2% are single edge pixels
+    const worst = ratios.sort((a, b) => a - b)[Math.floor(ratios.length * 0.02)]
+    if (worst === undefined) low.push(`"${text}" cannot be seen at all`)
+    else if (worst < need) low.push(`"${text}" ${worst.toFixed(2)}:1, needs ${need}`)
+  }
+  return { count: found.length, low }
+}
+
+/* ---- the opening --------------------------------------------------------- */
+
+task('Opening: plays once, then Skip, Replay, Escape', async ({ open, ok }) => {
+  const page = await open()
+  await started(page)
+  ok((await state(page)).skip, 'Skip is offered while it plays')
+  await ended(page)
+  await filmShown(page)
+  const s = await state(page)
+  ok(finished(s) && !s.skip && s.replay && s.pause, 'plays once and finishes, film showing', JSON.stringify(s))
+  await page.reload()
+  await page.waitForSelector('.replay:visible')
+  await page.evaluate(helpers)
+  const again = await state(page)
+  ok(finished(again) && !again.actors && !again.skip, 'does not play again in the same session')
+
+  await page.click('.replay')
+  await started(page)
+  ok((await state(page)).opening, 'Replay plays it again')
+  await page.click('.skip')
+  const skipped = await state(page)
+  ok(finished(skipped) && !skipped.skip && skipped.focus === 'replay', 'Skip ends it and focus goes to Replay', skipped.focus)
+  await page.click('.replay')
+  await started(page)
+  await page.keyboard.press('Escape')
+  ok(finished(await state(page)), 'Escape ends it')
+  await page.click('.replay')
+  await ended(page)
+  await filmShown(page)
+  ok(finished(await state(page)), 'film is visible again after a full Replay')
+})
+
+task('Opening: Pause and Play', async ({ open, ok }) => {
+  const page = await open()
+  await started(page)
+  await page.waitForTimeout(1200)
+  await page.click('.pause')
+  const a = await frames(page)
+  await page.waitForTimeout(500) // nothing must happen, so there is no event to wait for
+  ok((await frames(page)) === a, 'Pause freezes the opening')
+  await page.click('.pause')
+  await page.waitForFunction((was) => all('.stage > .sp, .letters > *').map((e) => e.style.transform).join() !== was, a)
+  ok(true, 'Play resumes it')
+  await page.click('.skip')
+  await filmShown(page)
+  await page.click('.pause')
+  const after = await page.evaluate(() => ({ film: one('#top video').paused, idle: getComputedStyle(one('.m-rav .armR')).animationPlayState, label: one('.pause').textContent }))
+  ok(after.film && after.idle === 'paused', 'Pause stops the film and the small movements', JSON.stringify(after))
+})
+
+task('Opening: "See the work" pressed while it plays', async ({ open, ok }) => {
+  const page = await open({ width: 390, height: 844 })
+  await started(page)
+  await page.waitForTimeout(1200)
+  await page.click('.actions .btn.go')
+  ok(finished(await state(page)), 'the opening ends')
+  await page.waitForFunction(() => Math.abs(one('#map').getBoundingClientRect().top - 56) < 4)
+  ok(page.url().endsWith('#map'), 'the page goes to #map')
+})
+
+task('Opening: slow connection, the script arrives after 2.5 s', async ({ open, ok }) => {
+  const page = await open({
+    init: () => {
+      window.late = false
+      let gaveUp = false
+      new MutationObserver(() => {
+        const opening = document.documentElement?.classList.contains('opening')
+        if (!opening && document.querySelector('#top')) gaveUp = true
+        if (gaveUp && (opening || document.querySelector('.stage .actor'))) window.late = true
+      }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] })
+    },
+    before: (page) => page.route('**/assets/*.js', async (route) => {
+      await new Promise((r) => setTimeout(r, 2500))
+      await route.continue()
+    }),
+    waitUntil: 'commit',
+  })
+  await page.waitForFunction(() => document.querySelector('#top') && !document.documentElement.classList.contains('opening'), null, { timeout: 4000 })
+  ok((await page.locator('#top h1').isVisible()) && !(await page.locator('.replay').isVisible()), 'the finished page shows before the script')
+  await page.waitForSelector('.replay:visible')
+  await page.evaluate(helpers)
+  await page.waitForTimeout(900) // longer than the script waits for the font before it starts
+  ok(finished(await state(page)) && !(await page.evaluate(() => window.late)), 'the opening does not start late')
+})
+
+task('Opening: phone turned sideways', async ({ open, ok }) => {
+  const page = await open({ width: 390, height: 844 })
+  await started(page)
+  await page.waitForTimeout(1500)
+  await page.setViewportSize({ width: 844, height: 390 })
+  await ended(page, 2000)
+  const s = await state(page)
+  ok(finished(s) && !s.actors, 'jumps to the finished page, no character left over')
+})
+
+task('Opening: storage blocked', async ({ open, ok }) => {
+  const page = await open({ init: () => Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('blocked', 'SecurityError') } }) })
+  await started(page)
+  await ended(page)
+  ok(finished(await state(page)), 'plays and finishes')
+})
+
+task('Opening: a #section link', async ({ open, ok }) => {
+  const film = []
+  const page = await open({ path: '#rhb', before: (p) => p.on('request', (r) => r.url().endsWith('.mp4') && film.push(r.url())) })
+  await page.waitForSelector('.replay', { state: 'attached' })
+  await page.waitForSelector('.replay:not([hidden])', { state: 'attached' })
+  await page.waitForTimeout(800) // the film would be requested by now
+  const s = await state(page)
+  ok(finished(s) && !s.actors && !s.skip, 'no opening')
+  ok(!film.length, 'the film is not requested')
+})
+
+task('Opening: reduced motion', async ({ open, ok }) => {
+  const film = []
+  let page = await open({ motion: 'reduce', before: (p) => p.on('request', (r) => r.url().endsWith('.mp4') && film.push(r.url())) })
+  await page.waitForSelector('.pause', { state: 'attached' })
+  await page.waitForTimeout(800)
+  const s = await state(page)
+  ok(finished(s) && !s.actors && !s.skip && !s.replay && !s.pause && !film.length, 'from the start: finished page, no controls, no film')
+  await page.context().close()
+
+  page = await open()
+  await started(page)
+  await page.focus('.skip')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForSelector('.skip', { state: 'hidden' })
+  const on = await state(page)
+  ok(finished(on) && !on.replay && !on.pause && !on.film.on, 'switched on mid-opening: it ends and the controls go')
+  ok(on.focus === 'btn go', 'focus on Skip moves to "See the work"', on.focus)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await filmShown(page)
+  ok((await state(page)).replay, 'switched off again: controls and film return')
+  for (const button of ['.pause', '.replay']) {
+    await page.focus(button)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.waitForSelector(button, { state: 'hidden' })
+    const now = await state(page)
+    ok(now.focus === 'btn go' && !now.film.on, `focus on ${button} moves to "See the work", film gone`, now.focus)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.waitForSelector(button)
+  }
+})
+
+task('Opening: data saver', async ({ open, ok }) => {
+  const film = []
+  const page = await open({
+    init: () => Object.defineProperty(navigator, 'connection', { get: () => ({ saveData: true }) }),
+    before: (p) => p.on('request', (r) => r.url().endsWith('.mp4') && film.push(r.url())),
+  })
+  await started(page)
+  await ended(page)
+  ok(finished(await state(page)) && !film.length, 'plays, and the film is not requested')
+})
+
+task('Opening: error during a Replay pressed while paused', async ({ open, ok }) => {
+  const page = await open({ init: seen, allow: /forced by verify/ })
+  await page.click('.pause')
+  await page.evaluate(() => { document.createRange = () => { throw new Error('forced by verify') } })
+  await page.click('.replay')
+  const s = await state(page)
+  const paused = await page.evaluate(() => [one('#top').classList.contains('paused'), one('.pause').textContent])
+  ok(finished(s) && s.replay, 'ends on the finished page')
+  ok(!paused[0] && paused[1] === 'Pause motion', 'the page moves again, as the button says', String(paused))
+})
+
+task('First screen: crew tooltips', async ({ open, ok }) => {
+  const page = await open({ init: seen })
+  await page.waitForSelector('.replay:visible')
+  const mates = page.locator('.mate button')
+  const count = await mates.count()
+  const problems = []
+  for (let i = 0; i < count; i++) {
+    const button = mates.nth(i)
+    const tip = button.locator('.tip')
+    const name = await button.getAttribute('aria-label')
+    const want = async (visible, when) => (await tip.isVisible()) === visible || problems.push(`${name.split('.')[0]}: tip ${visible ? 'missing' : 'still there'} ${when}`)
+    await button.hover()
+    await want(true, 'on hover')
+    const [b, t] = [await button.boundingBox(), await tip.boundingBox()]
+    if (b && t) {
+      await page.mouse.move(b.x + b.width / 2, b.y - 3)
+      await want(true, 'in the gap above the figure')
+      await page.mouse.move(b.x + b.width / 2, t.y + t.height / 2)
+      await want(true, 'with the pointer on it')
+    }
+    await page.keyboard.press('Escape')
+    await want(false, 'after Escape (hover)')
+    await page.mouse.move(2, 400)
+    await button.hover()
+    await want(true, 'on a second hover')
+    await page.mouse.move(2, 400)
+    await button.focus()
+    await want(true, 'on focus')
+    await page.keyboard.press('Escape')
+    await want(false, 'after Escape (focus)')
+    await button.blur()
+  }
+  ok(count === 5 && !problems.length, `${count} tooltips: reachable with the pointer, closed by Escape`, problems.join('; '))
+})
+
+/* ---- demo and waits ------------------------------------------------------ */
+
+const gateClass = (page) => page.evaluate(() => one('#rhb .box.gate').className.split(' ').pop())
+const pick = (page, i) => page.locator('#rhb .pick input').nth(i).check()
+const runChat = (page) => page.click('#rhb .runbar button')
+const decided = (page) => page.waitForSelector('#rhb .box.gate:not(.wait)')
+
+async function demoRun(page, i) {
+  await pick(page, i)
+  await runChat(page)
+  await decided(page)
+  return gateClass(page)
+}
+
+task('RHB demo: the four gates', async ({ open, ok }) => {
+  const page = await open({ path: '#rhb', width: 390, height: 844 })
+  const radios = await page.locator('#rhb .pick input').count()
+  ok(radios === CASES.length, `${CASES.length} test customers`, String(radios))
+  for (let i = 0; i < CASES.length; i++) {
+    await pick(page, i)
+    // the first customer is selected from the start and shows its finished chat
+    if (i) ok((await gateClass(page)) === 'wait', `customer ${i + 1}: gate waits for the run`)
+    const gate = await demoRun(page, i)
+    ok(gate === CASES[i], `customer ${i + 1}: gate ${CASES[i]}`, gate)
+  }
+})
+
+task('RHB demo: switching customer during a run', async ({ open, ok }) => {
+  const page = await open({ path: '#rhb' })
+  const chat = () => page.evaluate(() => all('#rhb .msg.said, #rhb .msg.reply').map((p) => p.lastChild.textContent))
+  await pick(page, 0)
+  const old = await chat()
+  await runChat(page)
+  await page.waitForSelector('#rhb .mark:not(.off)')
+  await pick(page, 1)
+  const status = await page.locator('#rhb [role=status]').textContent()
+  await page.waitForTimeout(1500) // three steps of the cancelled run
+  const now = await chat()
+  ok(!old.filter((line) => line.length > 20).some((line) => now.includes(line)), 'no line of the old chat is left')
+  ok((await gateClass(page)) === 'wait' && (await page.locator('#rhb [role=status]').textContent()) === status, 'the old run does not move on')
+  await runChat(page)
+  await page.waitForSelector('#rhb .mark:not(.off)')
+  const gate = await demoRun(page, 2)
+  await page.waitForTimeout(1500)
+  ok(gate === CASES[2] && (await gateClass(page)) === CASES[2], 'the result belongs to the customer now selected', gate)
+})
+
+task('CortexIQ: the two waits', async ({ open, ok }) => {
+  const page = await open({ path: '#cortexiq' })
+  await page.waitForSelector('#cortexiq .play-btn:visible')
+  await page.evaluate(() => {
+    window.said = []
+    const status = one('#cortexiq [role=status]')
+    new MutationObserver(() => status.textContent.trim() && window.said.push(status.textContent)).observe(status, { subtree: true, childList: true, characterData: true })
+  })
+  await page.click('#cortexiq .play-btn')
+  const replies = () => page.evaluate(() => all('#cortexiq .reply').map((p) => getComputedStyle(p).opacity))
+  await page.waitForFunction(() => getComputedStyle(all('#cortexiq .reply')[1]).opacity === '1')
+  const [long, short] = await replies()
+  ok(long === '0' && short === '1' && !(await page.evaluate(() => window.said.length)), 'the short wait finishes first, with nothing announced yet')
+  await page.waitForFunction(() => window.said.length)
+  await page.waitForTimeout(500)
+  const said = await page.evaluate(() => window.said.length)
+  ok((await replies())[0] === '1' && said === 1, 'the status appears once, after the long wait', `${said} times`)
+})
+
+/* ---- without JavaScript, and on paper ------------------------------------ */
+
+for (const [width, height] of [[390, 844], [1440, 900]])
+  task(`JavaScript off at ${width}`, async ({ open, ok }) => {
+    const page = await open({ width, height, js: false })
+    const r = await page.evaluate((ids) => {
+      const shown = (e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true })
+      return {
+        missing: ids.filter((id) => !document.getElementById(id) || !shown(document.getElementById(id))),
+        // the crew buttons show their tooltip on focus, so they do work
+        dead: [...document.querySelectorAll('button, input, select')].filter((e) => shown(e) && !e.closest('.mate')).map((e) => `${e.tagName} "${(e.textContent || e.type).trim().slice(0, 20)}"`),
+        unfinished: [
+          ...[...all('#rhb .demo *')].filter((e) => e.classList.contains('off')).map((e) => `demo part hidden: ${e.tagName}`),
+          ...[...all('#cortexiq .reply')].filter((e) => !shown(e)).map(() => 'CortexIQ reply hidden'),
+          ...(one('#rhb .box.gate').classList.contains('wait') ? ['gate still waiting'] : []),
+          ...(document.documentElement.classList.contains('opening') || getComputedStyle(one('#top h1')).color === 'rgba(0, 0, 0, 0)' ? ['first screen unfinished'] : []),
+        ],
+      }
+    }, SECTIONS)
+    ok(!r.missing.length, 'every section shows', r.missing.join(', '))
+    ok(!r.dead.length, 'no control that does nothing', r.dead.join(', '))
+    ok(!r.unfinished.length, 'every section is in its finished state', r.unfinished.slice(0, 4).join(', '))
+  })
+
+task('Print', async ({ open, ok }) => {
+  const page = await open({ init: seen })
+  await page.waitForSelector('.replay:visible')
+  await page.emulateMedia({ media: 'print' })
+  const blank = await page.evaluate((ids) => ids.filter((id) => {
+    const s = document.getElementById(id)
+    return !s || !s.checkVisibility() || s.offsetHeight < 80 || s.innerText.trim().length < 40
+  }), SECTIONS)
+  ok(!blank.length, 'all sections present, none blank', blank.join(', '))
+  // backgrounds are not printed, so every letter has to read on white paper
+  const pale = (await texts(page)).filter((t) => ratio(t.colour, t.paper) < t.need).map((t) => `"${t.text}" ${ratio(t.colour, t.paper).toFixed(2)}`)
+  ok(!pale.length, 'dark on light', [...new Set(pale)].slice(0, 6).join(', '))
+})
+
+/* ---- contrast, layout, controls ------------------------------------------ */
+
+for (const [width, height, js] of [[390, 844, true], [1440, 900, true], [320, 640, false], [1440, 900, false]])
+  task(`Contrast at ${width}${js ? '' : ' without JavaScript'}`, async ({ open, ok }) => {
+    // reduced motion: the finished page over the still picture
+    const page = await open({ width, height, js, motion: 'reduce' })
+    const { count, low } = await contrast(page)
+    ok(!low.length, `${count} pieces of text at 4.5:1 (large 3:1)`, low.slice(0, 8).join(', '))
+  })
+
+task('Layout: no sideways overflow from 320 to 1920', async ({ open, ok }) => {
+  const page = await open({ init: seen })
+  for (const width of [320, 375, 390, 640, 641, 768, 844, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: width === 844 ? 390 : 900 })
+    const out = await sideways(page)
+    ok(!out.length, `${width}px`, out.join(', '))
+  }
+})
+
+task('Layout: text spacing set by the reader (WCAG 1.4.12)', async ({ open, ok }) => {
+  const page = await open({ width: 390, height: 844, init: seen })
+  await page.addStyleTag({ content: '*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}' })
+  const out = await sideways(page)
+  ok(!out.length, 'no sideways overflow', out.join(', '))
+  const clipped = await page.evaluate(() => all('h1, h2, h3, p, li, figcaption, button, summary, a')
+    .filter((e) => !e.closest('.sr-only') && !e.classList.contains('sr-only') && e.checkVisibility())
+    .filter((e) => /hidden|clip/.test(getComputedStyle(e).overflow) && (e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 2))
+    .map((e) => `${e.tagName}.${e.getAttribute('class')}`))
+  ok(!clipped.length, 'no text clipped', clipped.join(', '))
+})
+
+for (const [width, height] of [[320, 640], [390, 844]])
+  task(`Target size at ${width} (WCAG 2.5.8)`, async ({ open, ok }) => {
+    const page = await open({ width, height, init: seen })
+    await page.waitForSelector('.replay:visible')
+    await page.click('.menu-btn')
+    const inMenu = await page.evaluate(() => all('dialog a, dialog button').map((e) => e.getBoundingClientRect()).filter((r) => r.width < 24 || r.height < 24).length)
+    await page.keyboard.press('Escape')
+    ok(!inMenu, 'every control in the menu is at least 24x24')
+    const small = await page.evaluate(() => all('a, button, summary, input, select')
+      .map((e) => (e.type === 'radio' ? e.closest('label') : e))
+      .filter((e) => e.checkVisibility({ visibilityProperty: true }) && !e.closest('dialog'))
+      .map((e) => [e, e.getBoundingClientRect()])
+      .filter(([, r]) => r.width < 24 || r.height < 24)
+      .map(([e, r]) => `${e.tagName} "${(e.getAttribute('aria-label') || e.textContent).trim().slice(0, 24)}" ${Math.round(r.width)}x${Math.round(r.height)}`))
+    ok(!small.length, 'every control is at least 24x24', small.join(', '))
+  })
+
+for (const [width, height] of [[390, 844], [844, 390], [1440, 900]])
+  task(`Every control can be clicked at ${width}x${height}`, async ({ open, ok }) => {
+    const page = await open({ width, height, init: seen })
+    await page.waitForSelector('.replay:visible')
+    await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)))
+    await page.addStyleTag({ content: 'html { scroll-behavior: auto !important }' })
+    const blocked = await page.evaluate(async () => {
+      const controls = all('a, button, summary, input').filter((e) => !e.closest('.site-head, dialog, .skip-link, .sr-only') && !e.classList.contains('skip-link'))
+      const bad = new Set()
+      const checked = new Set()
+      for (let y = 0; y <= document.documentElement.scrollHeight; y += innerHeight * 0.5) {
+        scrollTo(0, y)
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+        const under = one('.site-head').getBoundingClientRect().bottom
+        for (const e of controls) {
+          const r = e.getBoundingClientRect()
+          // only what is fully on screen; once scrolled, passing under the header is expected
+          if (!r.width || !r.height || r.top < (y ? Math.max(0, under) : 0) || r.bottom > innerHeight || !e.checkVisibility({ visibilityProperty: true })) continue
+          checked.add(e)
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+          if (hit !== e && !e.contains(hit) && !e.closest('label')?.contains(hit))
+            bad.add(`${e.tagName} "${(e.getAttribute('aria-label') || e.textContent).trim().slice(0, 24)}" under ${hit?.tagName}.${hit?.getAttribute('class')}`)
+        }
+      }
+      for (const e of controls) if (e.checkVisibility({ visibilityProperty: true }) && !checked.has(e)) bad.add(`${e.tagName} "${e.textContent.trim().slice(0, 24)}" never fully on screen`)
+      return { bad: [...bad].slice(0, 6), count: checked.size }
+    })
+    ok(!blocked.bad.length, `${blocked.count} controls clear of anything on top of them`, blocked.bad.join(', '))
+  })
+
+for (const [width, height] of [[390, 844], [1440, 900]])
+  task(`Keyboard focus at ${width} (WCAG 2.4.7 and 2.4.11)`, async ({ open, ok }) => {
+    const page = await open({ width, height, init: seen })
+    await page.waitForSelector('.replay:visible')
+    await page.addStyleTag({ content: 'html { scroll-behavior: auto !important }' })
+    const bad = []
+    let stops = 0
+    while (stops < 200) {
+      await page.keyboard.press('Tab')
+      const r = await page.evaluate(() => {
+        const e = document.activeElement
+        if (!e || e === document.body || e.dataset.tabbed) return null
+        e.dataset.tabbed = '1'
+        const shape = e.type === 'radio' ? e.closest('label') : e
+        const box = shape.getBoundingClientRect()
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + Math.min(box.height / 2, 12))
+        const problems = []
+        if (box.bottom <= 0 || box.top >= innerHeight) problems.push('off screen')
+        else if (!shape.contains(hit)) problems.push('covered')
+        if (getComputedStyle(shape).outlineStyle === 'none' && getComputedStyle(e).outlineStyle === 'none') problems.push('no focus ring')
+        return problems.length ? `${e.tagName} "${(e.getAttribute('aria-label') || shape.textContent).trim().slice(0, 24)}" ${problems}` : ''
+      })
+      if (r === null) break
+      stops++
+      if (r) bad.push(r)
+    }
+    ok(stops > 20 && !bad.length, `focus visible across ${stops} tab stops`, bad.slice(0, 6).join(', '))
+  })
+
+task('Headings are stated once, with real spaces', async ({ open, ok }) => {
+  const page = await open({ init: seen })
+  const flat = (s) => s.replace(/\s+/g, ' ').trim()
+  const names = []
+  for (const h of await page.locator('h1, h2').all()) {
+    const quoted = (await h.ariaSnapshot()).match(/"(?:[^"\\]|\\.)*"/)
+    names.push(quoted ? JSON.parse(quoted[0]) : '')
+  }
+  const hydrated = await page.locator('h1, h2').allTextContents()
+  const prerendered = await page.evaluate(async () => [...new DOMParser().parseFromString(await (await fetch('/')).text(), 'text/html').querySelectorAll('h1, h2')].map((h) => h.textContent))
+  for (const [label, found] of [['prerendered', prerendered], ['hydrated', hydrated]]) {
+    const wrong = names.filter((n, i) => flat(found[i] ?? '') !== n)
+    ok(names.length >= SECTIONS.length && found.length === names.length && !wrong.length, `${label}: ${names.length} headings match what is read out`, wrong.join(', '))
+  }
+})
+
+/* ---- links, files, weight ------------------------------------------------ */
+
+for (const [width, height] of [[390, 844], [1440, 900]])
+  task(`In-page links at ${width}`, async ({ open, ok }) => {
+    const page = await open({ width, height, motion: 'reduce' })
+    await page.waitForSelector('.site-head.on')
+    const links = await page.evaluate(() => [...new Set(all('a[href^="#"]').map((a) => a.getAttribute('href')))])
+    const bad = []
+    for (const href of links) {
+      const r = await page.evaluate((href) => {
+        const target = document.getElementById(href.slice(1))
+        if (!target) return 'has no target'
+        history.replaceState(null, '', location.pathname)
+        scrollTo(0, 0)
+        location.hash = href
+        const top = Math.round(target.getBoundingClientRect().top)
+        const atEnd = scrollY >= document.documentElement.scrollHeight - innerHeight - 1
+        return Math.abs(top - 56) <= 2 || scrollY === 0 || (atEnd && top >= 54) ? '' : `lands ${top}px from the top`
+      }, href)
+      if (r) bad.push(`${href} ${r}`)
+    }
+    ok(!bad.length, `${links.length} links land under the 56px header`, bad.join(', '))
+  })
+
+task('External links answer', async ({ open, ok, warn }) => {
+  const page = await open({ motion: 'reduce' })
+  const urls = await page.evaluate(() => [...new Set(all('a[href^="http"]').map((a) => a.href))])
+  for (const url of urls) {
+    // LinkedIn answers 999 to anything that is not a browser session
+    if (/(^|\.)linkedin\.com$/.test(new URL(url).hostname)) continue
+    const get = () => page.request.get(url, { timeout: 8000 }).catch((e) => e)
+    let res = await get()
+    if (res instanceof Error) res = await get()
+    // a timeout proves nothing: GitHub slows down repeated automated requests
+    if (res instanceof Error) warn(`${url} unreachable, not counted`)
+    else ok(res.status() < 400, url, `HTTP ${res.status()}`)
+  }
+})
+
+task('Files', async ({ open, ok }) => {
+  const page = await open({ motion: 'reduce' })
+  const home = await (await page.request.get(BASE)).text()
+  // a missing file may be answered with the home page, so the type has to match as well
+  for (const [path, type] of [
+    ['Ravindra_Kupatkar_Agentic_AI_Engineer.pdf', 'application/pdf'],
+    ['og.png', 'image/png'],
+    ['favicon.svg', 'image/svg+xml'],
+    ['apple-touch-icon.png', 'image/png'],
+    ['icon-192.png', 'image/png'],
+    ['icon-512.png', 'image/png'],
+    ['icon-maskable-512.png', 'image/png'],
+    ['site.webmanifest', 'application/manifest+json'],
+    ['robots.txt', 'text/plain'],
+    ['sitemap.xml', 'xml'],
+    ['media/still.jpg', 'image/jpeg'],
+    ['media/clouds.mp4', 'video/mp4'],
+    ['404.html', 'text/html'],
+  ]) {
+    const res = await page.request.get(new URL(path, BASE).href)
+    const got = res.headers()['content-type'] ?? 'no type'
+    const isHome = path === '404.html' && (await res.text()) === home
+    ok(res.ok() && got.includes(type) && !isHome, path, isHome ? 'the server answered with the home page' : `HTTP ${res.status()} ${got}`)
+  }
+})
+
+for (const [width, height] of [[390, 844], [1440, 900]])
+  task(`First load before the film at ${width}`, async ({ open, ok }) => {
+    let total = 0
+    let atFilm = 0
+    const page = await open({
+      width, height, csp: false,
+      before: async (page) => {
+        const cdp = await page.context().newCDPSession(page)
+        await cdp.send('Network.enable')
+        const films = new Set()
+        cdp.on('Network.requestWillBeSent', (e) => {
+          if (!e.request.url.endsWith('.mp4')) return
+          films.add(e.requestId)
+          atFilm ||= total
+        })
+        cdp.on('Network.loadingFinished', (e) => films.has(e.requestId) || (total += e.encodedDataLength))
+      },
+    })
+    await page.waitForFunction(() => one('#top video').getAttribute('src'), null, { timeout: 12000 })
+    await page.waitForTimeout(200)
+    ok(atFilm > 0 && atFilm <= MAX_FIRST_LOAD, `at most 300 KB on the wire: ${(atFilm / 1024).toFixed(1)} KB`)
+  })
+
+/* ---- the short set in the other engines ---------------------------------- */
+
+for (const engine of [firefox, webkit])
+  task(`${engine.name()}: load, opening, demo, overflow`, async ({ open, ok }) => {
+    const page = await open()
+    await started(page)
+    await ended(page, 20000)
+    ok(finished(await state(page)), 'loads, and the opening finishes')
+    const gate = await demoRun(page, 0)
+    ok(gate === CASES[0], 'one demo run', gate)
+    for (const [width, height] of [[390, 844], [1440, 900]]) {
+      await page.setViewportSize({ width, height })
+      const out = await sideways(page)
+      ok(!out.length, `no overflow at ${width}`, out.join(', '))
+    }
+  }, engine)
+
+/* ---- run ----------------------------------------------------------------- */
+
+if (!(await fetch(BASE).then((r) => r.ok, () => false))) {
+  console.error(`verify: nothing answers at ${BASE}`)
+  process.exit(1)
+}
+
+const browsers = new Map()
+const launch = (engine) => {
+  if (!browsers.has(engine)) browsers.set(engine, engine.launch())
+  return browsers.get(engine)
+}
+
+let passed = 0
+let failed = 0
+let skipped = 0
+
+async function run({ name, fn, engine }) {
+  const began = Date.now()
+  const lines = []
+  const errors = []
+  const contexts = []
+  const ok = (pass, label, info = '') => {
+    pass ? passed++ : failed++
+    lines.push(pass ? `  ok    ${label}` : `  FAIL  ${label}${info && `: ${info}`}`)
+  }
+  const warn = (message) => lines.push(`  warn  ${message}`)
+  let allowed
+
+  async function open({ path = '', width = 1440, height = 900, js = true, motion = 'no-preference', init, before, waitUntil = 'load', allow, csp: withCsp = true } = {}) {
+    allowed = allow
+    const context = await (await launch(engine)).newContext({ viewport: { width, height }, javaScriptEnabled: js, reducedMotion: motion })
+    contexts.push(context)
+    context.setDefaultTimeout(8000)
+    const page = await context.newPage()
+    page.on('console', (m) => ['error', 'warning'].includes(m.type()) && errors.push(m.text()))
+    page.on('pageerror', (e) => errors.push(String(e)))
+    // the preview server sends no headers of its own, so add the published security policy
+    if (withCsp) await page.route((u) => u.pathname === '/', async (route) => {
+      const response = await route.fetch()
+      await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': csp } })
+    })
+    if (init) await page.addInitScript(init)
+    await before?.(page)
+    await page.goto(BASE + path, { waitUntil })
+    if (waitUntil !== 'commit') await page.evaluate(helpers)
+    return page
+  }
+
+  try {
+    await launch(engine)
+  } catch (error) {
+    // only a browser that was never downloaded may be skipped, and never in CI
+    if (!process.env.CI && /Executable doesn't exist/.test(error.message)) {
+      skipped++
+      console.log(`\n${name}\n  SKIPPED: ${engine.name()} is not installed (npx playwright install ${engine.name()})`)
+      return
+    }
+    ok(false, `${engine.name()} starts`, error.message.split('\n')[0])
+    console.log(`\n${name}\n${lines.join('\n')}`)
+    return
+  }
+  const before = passed + failed
+  try {
+    await fn({ open, ok, warn })
+    if (passed + failed === before) ok(false, 'the task checked nothing')
+  } catch (error) {
+    ok(false, 'stopped', error.message.split('\n').slice(0, 2).join(' '))
+  }
+  const unexpected = errors.filter((e) => !allowed?.test(e))
+  if (unexpected.length) ok(false, 'no console errors or warnings', [...new Set(unexpected)].slice(0, 3).join(' | '))
+  await Promise.all(contexts.map((c) => c.close()))
+  console.log(`\n${name} (${((Date.now() - began) / 1000).toFixed(1)} s)\n${lines.join('\n')}`)
+}
+
+const began = Date.now()
+const queue = [...tasks]
+await Promise.all(Array.from({ length: LANES }, async () => {
+  while (queue.length) await run(queue.shift())
+}))
+for (const browser of browsers.values()) await browser.then((b) => b.close(), () => {})
+
+console.log(`\nverify: ${passed} passed, ${failed} failed, ${skipped} skipped, ${((Date.now() - began) / 1000).toFixed(0)} s`)
+process.exit(failed ? 1 : 0)

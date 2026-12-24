@@ -17,7 +17,7 @@
     "preview": "vite preview",
     "portrait": "node scripts/portrait.mjs",
     "test": "node --test \"tests/*.test.mjs\"",
-    "verify": "node scripts/verify-a11y.mjs",
+    "verify": "node scripts/verify.mjs",
     "deploy:firebase": "npm run build && npx firebase-tools@15 deploy --only hosting"
   },
   "dependencies": {

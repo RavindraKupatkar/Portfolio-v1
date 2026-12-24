@@ -16,14 +16,18 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npm test
+      - name: Test, and fail if no test ran
+        shell: bash
+        run: |
+          npm test | tee test.log
+          grep -E '^(#|ℹ) tests [1-9]' test.log
       - run: npx playwright install --with-deps chromium firefox webkit
       - name: Verify against the preview server
         env:
           A11Y_URL: http://localhost:4173
         run: |
           npx vite preview --port 4173 --strictPort &
-          curl --silent --fail --output /dev/null --retry 30 --retry-delay 1 --retry-connrefused "$A11Y_URL"
+          curl --silent --fail --max-time 5 --output /dev/null --retry 30 --retry-delay 1 --retry-connrefused "$A11Y_URL"
           npm run verify
 
   publish:
