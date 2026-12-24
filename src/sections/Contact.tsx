@@ -34,7 +34,7 @@ export function Contact() {
         </ul>
         <div className="asleep" aria-hidden="true">
           {SLEEPERS.map((id) => (
-            <svg key={id} viewBox="-28 -76 70 80">
+            <svg key={id} viewBox="-28 -76 70 80" data-crew="">
               <g dangerouslySetInnerHTML={{ __html: figure(id, { sit: true, nod: 14, noProp: true }) }} />
               <text x="16" y="-46">z</text>
               <text x="24" y="-58">z</text>

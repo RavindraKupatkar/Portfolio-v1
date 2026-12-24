@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
-import { PROJECTS } from '../src/content/projects.ts'
+import { cardId, PROJECTS } from '../src/content/projects.ts'
 import { SKILLS } from '../src/content/skills.ts'
-import { SITE } from '../src/content/site.ts'
+import { NAV, SITE } from '../src/content/site.ts'
 
 const ids = PROJECTS.map((p) => p.id)
 
@@ -30,8 +30,19 @@ test('every skill names projects that exist', () => {
   }
 })
 
-// that each link has its target is verify.mjs's job: "In-page links" runs on the built page
-test('four words on the first screen, in this order, each with a proof and a place in the RHB study', () => {
+test('four words on the first screen, in this order, each with its own sentence and no link', () => {
   assert.deepEqual(SITE.proofs.map((p) => p.word), ['Precision', 'Judgement', 'Ownership', 'Leadership'])
-  for (const p of SITE.proofs) assert.ok(p.proof && p.href.startsWith('#rhb-'), p.word)
+  for (const p of SITE.proofs) assert.deepEqual([Object.keys(p), !!p.line], [['word', 'line'], true], p.word)
+})
+
+// that each link has its target is verify.mjs's job: "In-page links" runs on the built page
+test('the menu follows the order of the page', () => {
+  assert.deepEqual(NAV.map((n) => `${n.label} ${n.href}`), ['How I evaluate #evaluate', 'Work samples #samples', 'Projects #projects', 'Experience #where', 'Skills #skills', 'Contact #contact'])
+})
+
+test('only the two large projects have a card with problem, own part, results and a sample', () => {
+  const large = PROJECTS.filter((p) => p.problem)
+  assert.deepEqual(large.map((p) => [p.id, p.sample.href, cardId(p)]), [['rhb', '#rhb', 'project-rhb'], ['cortexiq', '#cortexiq', 'project-cortexiq']])
+  for (const p of large) assert.ok(p.did.length && p.results.length, p.id)
+  assert.equal(cardId(PROJECTS[2]), 'bank-search')
 })

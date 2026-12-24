@@ -1,5 +1,5 @@
 import { CERTIFICATES, DEGREE, EXPERIENCE } from '../content/experience.ts'
-import { PROJECTS } from '../content/projects.ts'
+import { cardId, PROJECTS } from '../content/projects.ts'
 import { PORTRAIT } from '../content/site.ts'
 
 /* months counted from Jun 2023 up to Dec 2026. A period given only in years covers those whole years. */
@@ -48,7 +48,7 @@ export function Where() {
                     const bar = BARS[id]
                     return (
                       <li key={id}>
-                        <a href={`#${id}`}>{p.title}</a>
+                        <a href={`#${cardId(p)}`}>{p.title}</a>
                         {bar && (
                           <>
                             <span> {p.period}</span>

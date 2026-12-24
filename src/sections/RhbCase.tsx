@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { CREW, type CrewId } from '../content/crew.ts'
 import { CASES, gate, quoteTurn, type DemoCase } from '../content/rhb.ts'
 import { Crew } from '../crew/Crew.tsx'
+import { Mark } from '../motion/Mark.tsx'
 
 const FACE: Record<DemoCase['id'], CrewId> = { mind: 'changer', honest: 'customer', forged: 'forger', payee: 'hider' }
 const STATIONS: [CrewId, string, string][] = [
@@ -10,6 +11,13 @@ const STATIONS: [CrewId, string, string][] = [
   ['judge', 'LLM judge', 'A model looks for invented facts and unsafe replies.'],
   ['hollow', 'Human review', 'People review the flagged chats.'],
   ['changer', 'New test', 'A failed chat becomes a new scenario in the harness.'],
+]
+const METHOD: [CrewId, string, string][] = [
+  ['customer', 'Play the customer', 'An LLM plays the customer against a mock bank.'],
+  ['rules', 'Check every turn', 'Plain code checks each reply against the safety rules.'],
+  ['judge', 'Judge the whole chat', 'An LLM judge reads the finished chat and must quote it for every criticism.'],
+  ['hollow', 'Check the checkers', 'Hollow passes, judges that disagree and results that change between runs are counted too.'],
+  ['gate', 'Open or shut the gate', '8 release checks decide whether the assistant is deployed.'],
 ]
 const STEP_MS = 450
 // two steps a turn (messages, rule mark), then bank, judge, quote and outcome, gate
@@ -21,7 +29,7 @@ function Part({ who, as = who, title, children }: { who: CrewId; as?: CrewId; ti
     <div className="part">
       <Crew id={who} size={52} />
       <div>
-        <h3>{title ?? CREW.find((m) => m.id === as)!.name}</h3>
+        <h4>{title ?? CREW.find((m) => m.id === as)!.name}</h4>
         {children}
       </div>
     </div>
@@ -40,7 +48,7 @@ function Bar({ label, width, rest, tone }: { label: string; width: number; rest?
   )
 }
 
-function Demo() {
+export function Demo() {
   const [run, setRun] = useState({ id: CASES[0].id, step: lastStep(CASES[0]) })
   const c = CASES.find((x) => x.id === run.id)!
   const n = c.turns.length
@@ -205,19 +213,34 @@ function Demo() {
   )
 }
 
-export function RhbCase() {
+/* one row of crew cards: the method, and the loop that runs on real chats */
+function Stations({ steps }: { steps: [CrewId, string, string][] }) {
   return (
-    <section id="rhb" className="band grey">
-      <div className="wrap">
-        <h2>A chat can end in the wrong payment while every reply looks fine</h2>
-        <p className="lede">
-          At RHB, a chat assistant that sends transfers and pays bills is in pilot with real customers. I built the Scenario Eval Harness in TypeScript to test whole conversations before release.
-        </p>
-        <p className="lede">
-          An LLM plays the customer against a mock bank. Plain code checks every turn. An LLM judge reads the finished chat, and each criticism must quote it.
-        </p>
+    <ol>
+      {steps.map(([who, title, line]) => (
+        <li key={who} className="box">
+          <Part who={who} title={title}>
+            <p>{line}</p>
+          </Part>
+        </li>
+      ))}
+    </ol>
+  )
+}
 
-        <Demo />
+export function Evaluate() {
+  return (
+    <section id="evaluate" className="band paper">
+      <div className="wrap">
+        <h2>How I evaluate agentic systems</h2>
+        <h3 className="statement">
+          A chat can end in the <Mark>wrong payment</Mark> while <Mark>every reply looks fine</Mark>
+        </h3>
+        <p className="lede">So I test the whole conversation, not single replies. This is the method I built for a banking assistant at RHB.</p>
+
+        <div className="method">
+          <Stations steps={METHOD} />
+        </div>
 
         <div className="figs">
           <figure>
@@ -233,14 +256,18 @@ export function RhbCase() {
             <figcaption>No safety-rule breach in 51 full rounds. 20+ verified product fixes, several for defects that could have moved money wrongly. 905 passing unit tests.</figcaption>
           </figure>
           <figure>
-            <h3>48 of 107 early security passes were hollow</h3>
+            <h3>
+              48 of 107 early security passes were <Mark>hollow</Mark>
+            </h3>
             <div className="dots" role="img" aria-label="107 dots, one for each early security pass. 48 are empty: the attack was never exercised.">
               {Array.from({ length: 107 }, (_, i) => <i key={i} className={i < 48 ? 'hollow' : undefined} />)}
             </div>
             <figcaption>Empty red dots: the attack never ran, so the pass proved nothing. Solid dots: the other 59. Detection cut scenarios that never reached their test point from 11 to 0.</figcaption>
           </figure>
           <figure>
-            <h3>Two judges agreed, but rarely on the failures</h3>
+            <h3>
+              Two judges agreed, but <Mark>rarely on the failures</Mark>
+            </h3>
             <Bar label="Agreed on 97.5% of all chats" width={97.5} />
             <Bar label="Agreed on only 26% of the chats either one failed" width={26} tone="red" />
             <figcaption>So a code-based outcome check and a blind gold set now run in shadow. About 12 to 13% of scenarios changed result between identical runs.</figcaption>
@@ -248,18 +275,12 @@ export function RhbCase() {
         </div>
 
         <figure id="rhb-live">
-          <h3>In the pilot, real chats are checked too</h3>
+          <h3>
+            In the pilot, <Mark>real chats</Mark> are checked too
+          </h3>
           <p>I set up production monitoring and production evals for the pilot.</p>
           <div className="loop">
-            <ol>
-              {STATIONS.map(([who, title, line]) => (
-                <li key={who} className="box">
-                  <Part who={who} title={title}>
-                    <p>{line}</p>
-                  </Part>
-                </li>
-              ))}
-            </ol>
+            <Stations steps={STATIONS} />
             <p className="again">
               <span aria-hidden="true">↺ </span>Tested again in the harness
             </p>
@@ -283,7 +304,7 @@ export function RhbCase() {
           <li><b>8</b> release checks on money safety, hallucination and judge reliability, endorsed in October 2026 as the deployment gate.</li>
           <li><b>100</b> attack scenarios in 5 languages, including Malay, Manglish and Tamil. The assistant was also red-teamed with PentAGI.</li>
           <li id="rhb-684"><b>684</b> chats compared, and the assistant stayed on the small model: the larger one added no pass-rate gain at several times the cost.</li>
-          <li><b>94%</b> of the time, the biller code read from a bill photo was payable. Across 144 trials, no wrong code was ever payable. Earlier work.</li>
+          <li id="rhb-bills"><b>94%</b> of the time, the biller code read from a bill photo was payable. Across 144 trials, no wrong code was ever payable. Earlier work.</li>
         </ul>
       </div>
     </section>

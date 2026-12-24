@@ -17,7 +17,7 @@ type Layer = {
 // icons are drawn around the centre of the layer's top face
 const LAYERS: Layer[] = [
   {
-    title: 'What goes in', text: 'Chat messages, bill photos, documents', crew: 'intent', href: '#rhb', link: 'See bill reading at RHB',
+    title: 'What goes in', text: 'Chat messages, bill photos, documents', crew: 'intent', href: '#rhb-bills', link: 'See bill reading at RHB',
     icon: (
       <>
         <path className="face" d="M-38 2L8-30L44-6L-2 26Z" />
@@ -58,7 +58,7 @@ const LAYERS: Layer[] = [
     ),
   },
   {
-    title: 'Gate', text: '8 release checks before the assistant is deployed', crew: 'gate', href: '#rhb', link: 'See the RHB release gate', check: true,
+    title: 'Gate', text: '8 release checks before the assistant is deployed', crew: 'gate', href: '#evaluate', link: 'See the RHB release gate', check: true,
     icon: <path className="thick" d="M-42 10v-40M42 10v-40M-42-22h84M-42-10h84M-42 2h84" />,
   },
 ]
