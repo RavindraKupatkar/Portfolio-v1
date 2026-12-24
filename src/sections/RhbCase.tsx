@@ -3,6 +3,7 @@ import { CREW, type CrewId } from '../content/crew.ts'
 import { CASES, gate, quoteTurn, type DemoCase } from '../content/rhb.ts'
 import { Crew } from '../crew/Crew.tsx'
 import { Mark } from '../motion/Mark.tsx'
+import { reduced } from '../motion/motion.ts'
 
 const FACE: Record<DemoCase['id'], CrewId> = { mind: 'changer', honest: 'customer', forged: 'forger', payee: 'hider' }
 const STATIONS: [CrewId, string, string][] = [
@@ -16,13 +17,12 @@ const METHOD: [CrewId, string, string][] = [
   ['customer', 'Play the customer', 'An LLM plays the customer against a mock bank.'],
   ['rules', 'Check every turn', 'Plain code checks each reply against the safety rules.'],
   ['judge', 'Judge the whole chat', 'An LLM judge reads the finished chat and must quote it for every criticism.'],
-  ['hollow', 'Check the checkers', 'Hollow passes, judges that disagree and results that change between runs are counted too.'],
+  ['hollow', 'Check the checkers', 'Tests that passed without testing anything, judges that disagree and results that change between runs are counted too.'],
   ['gate', 'Open or shut the gate', '8 release checks decide whether the assistant is deployed.'],
 ]
 const STEP_MS = 450
 // two steps a turn (messages, rule mark), then bank, judge, quote and outcome, gate
 const lastStep = (c: DemoCase) => c.turns.length * 2 + 4
-const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function Part({ who, as = who, title, children }: { who: CrewId; as?: CrewId; title?: string; children?: ReactNode }) {
   return (
@@ -63,7 +63,7 @@ export function Demo() {
   // the only timer: a new run, another customer or leaving the page cancels it
   useEffect(() => {
     if (run.step === 0 || done) return
-    const timer = setTimeout(() => setRun({ ...run, step: run.step + 1 }), reducedMotion() ? 100 : STEP_MS)
+    const timer = setTimeout(() => setRun({ ...run, step: run.step + 1 }), reduced() ? 100 : STEP_MS)
     return () => clearTimeout(timer)
   }, [run, done])
 
@@ -85,7 +85,7 @@ export function Demo() {
       </fieldset>
       <div className="runbar">
         {/* reduced motion: one step short, so the status still changes and the result is announced */}
-        <button type="button" onClick={() => setRun({ id: c.id, step: reducedMotion() ? end - 1 : 1 })}>
+        <button type="button" onClick={() => setRun({ id: c.id, step: reduced() ? end - 1 : 1 })}>
           2. Run the chat
         </button>
         <p role="status">{done ? `Result: chat ${result === 'open' ? 'passed' : 'failed'}, gate ${result}.` : run.step ? 'Running the chat.' : 'Ready. Press run.'}</p>

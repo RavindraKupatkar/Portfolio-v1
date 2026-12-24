@@ -11,9 +11,11 @@ export function SiteHeader() {
 
   useEffect(() => {
     setReady(true)
-    const io = new IntersectionObserver(([e]) => setSolid(!e.isIntersecting), { rootMargin: '-56px 0px 0px' })
-    io.observe(document.getElementById('top')!)
-    return () => io.disconnect()
+    // the first screen's words start right under the header, so a few pixels of scroll already put them behind it
+    const under = () => setSolid(scrollY > 8)
+    under()
+    addEventListener('scroll', under, { passive: true })
+    return () => removeEventListener('scroll', under)
   }, [])
 
   const links = (onClick?: () => void) => (

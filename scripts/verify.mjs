@@ -528,7 +528,11 @@ for (const [width, height] of [[390, 844], [1440, 900]])
         const list = one('#top .proofs')
         if (list.dataset.say === 'play') window.began ||= performance.now()
         all('span', list).forEach((e, i) => window.began && getComputedStyle(e).opacity > 0 && (window.first[i] ||= performance.now()))
-        window.partly ||= [...(CSS.highlights.get('untyped') ?? [])].some((r) => r.startOffset > 0 && !r.collapsed)
+        for (const r of CSS.highlights.get('untyped') ?? []) {
+          // past the first word, but not all of it: it is typing
+          window.partly ||= r.startOffset > r.startContainer.data.indexOf(' ') && !r.collapsed
+          if (r.startOffset === 0 && !r.collapsed && getComputedStyle(r.startContainer.parentElement).opacity > 0) window.empty = true
+        }
         if (window.began && !list.dataset.say) window.took = performance.now() - window.began
         else requestAnimationFrame(look)
       }
@@ -536,10 +540,11 @@ for (const [width, height] of [[390, 844], [1440, 900]])
       one('#top .proofs').scrollIntoView({ block: 'center', behavior: 'instant' })
     })
     await page.waitForFunction(() => window.took, null, { timeout: 15000 })
-    const r = await page.evaluate(() => ({ first: window.first, partly: window.partly, took: window.took }))
+    const r = await page.evaluate(() => ({ first: window.first, partly: window.partly, took: window.took, empty: !!window.empty }))
     ok(r.first.every((t, i) => t && (!i || t > r.first[i - 1] + 500)), 'one speaker after another', r.first.map((t) => Math.round(t - r.first[0])).join(' '))
     ok(r.partly, 'the sentences type out')
-    ok(r.took < 5200, 'all said in about 4.5 s', `${Math.round(r.took)} ms`)
+    ok(!r.empty, 'no bubble stands empty')
+    ok(r.took < 4500, 'all said in about 4.5 s', `${Math.round(r.took)} ms`)
     ok(whole(await bubbles(page)) && String(await page.locator('#top .proofs span').allTextContents()) === String(lines), 'all four stay, each sentence whole')
   })
 
@@ -694,6 +699,59 @@ for (const [width, height] of [[390, 844], [1440, 900]])
     const out = await sideways(page)
     ok(!out.length, 'no overflow', out.join(', '))
   })
+
+const runPage = async (open) => {
+  const page = await open({ path: '#cortexiq', width: 390, height: 844, init: seen })
+  await page.waitForSelector('#cortexiq .follow .go:visible')
+  return page
+}
+const walking = (page) => page.waitForSelector('#cortexiq .way li[data-box="orchestrator"][data-now]', { state: 'attached' })
+const here = (page) => page.evaluate(() => ({ y: Math.round(scrollY), box: one('#cortexiq .way li[data-now]').dataset.box }))
+
+task('CortexIQ: a run lets go of the page once the visitor scrolls', async ({ open, ok }) => {
+  const page = await runPage(open)
+  for (const [name, scroll] of [
+    ['wheel', () => page.mouse.wheel(0, -900)],
+    ['scroll key', () => page.keyboard.press('PageUp')],
+    ['touch', () => page.evaluate(() => { dispatchEvent(new Event('touchmove')); scrollBy({ top: -900, behavior: 'instant' }) })],
+  ]) {
+    await page.click('#cortexiq .follow .go')
+    await walking(page)
+    await page.waitForTimeout(400) // the following scroll of this step has to settle
+    await scroll()
+    await page.waitForTimeout(700)
+    const before = await here(page)
+    await page.waitForTimeout(2400) // two more steps
+    const after = await here(page)
+    ok(after.box !== before.box && after.y === before.y, `${name}: the run goes on, the page stays`, `${before.box} at ${before.y}, ${after.box} at ${after.y}`)
+  }
+})
+
+task('CortexIQ: Pause motion ends a run, and Run obeys it', async ({ open, ok }) => {
+  const page = await runPage(open)
+  const answered = () => page.waitForSelector('#cortexiq .answer:not(.wait)', { timeout: 1500 }).then(() => true, () => false)
+  await page.click('#cortexiq .follow .go')
+  await walking(page)
+  await page.click('.motion-btn')
+  ok(await answered(), 'paused during a run: it jumps to the end')
+  await page.locator('#cortexiq .follow input').nth(1).check()
+  await page.click('#cortexiq .follow .go')
+  ok(await answered(), 'Run while paused: the finished route at once')
+})
+
+task('CortexIQ: the line to the next box is drawn and goes away', async ({ open, ok }) => {
+  for (const [width, height] of [[390, 844], [1440, 900]]) {
+    const page = await open({ path: '#cortexiq', width, height, init: seen })
+    await page.waitForSelector('#cortexiq .follow .go:visible')
+    const next = () => page.click('#cortexiq .follow button:has-text("Next step")')
+    await next() // from the finished route back to the first box
+    await next()
+    const drawn = await page.locator('.fx-way').count()
+    ok(drawn === 1, `${width}: one line is drawn`, String(drawn))
+    ok(await page.waitForSelector('.fx-way', { state: 'detached', timeout: 3000 }).then(() => true, () => false), `${width}: and it goes away`)
+    await page.context().close()
+  }
+})
 
 /* ---- without JavaScript, and on paper ------------------------------------ */
 
@@ -932,6 +990,40 @@ for (const [width, height] of [[390, 844], [1440, 900]])
     ok(!(await playing(page)), 'nothing is left playing')
   })
 
+for (const [width, height] of [[390, 844], [1440, 900]])
+  task(`Motion: a figure with a third showing is complete at ${width}`, async ({ open, ok }) => {
+    const page = await open({ width, height, init: seen })
+    await page.waitForSelector('html.motion')
+    for (const [name, selector] of [
+      ['crew member of the third method card', '#evaluate .method li:nth-child(3) svg[data-crew]'],
+      ['pass-rate bar', '#rhb-pass .bar:last-of-type'],
+      ['dots', '#evaluate .dots'],
+      ['first result', '.large .results li'],
+    ]) {
+      // the scroll stops with 30% of it above the foot of the screen
+      await page.evaluate((s) => {
+        const r = one(s).getBoundingClientRect()
+        scrollTo({ top: r.top + scrollY - innerHeight + r.height * 0.3, behavior: 'instant' })
+      }, selector)
+      await page.waitForTimeout(3200)
+      const left = await page.evaluate((s) => {
+        const e = one(s)
+        if (e.dataset.fx) return e.dataset.fx
+        const parts = [e, ...e.querySelectorAll('i')]
+        return parts.every((p) => getComputedStyle(p).opacity === '1' && (!p.closest('.track') || getComputedStyle(p).transform === 'none')) ? '' : 'a part unseen'
+      }, selector)
+      ok(!left, name, left)
+    }
+  })
+
+task('Header: solid as soon as the page scrolls under it', async ({ open, ok }) => {
+  const page = await open({ width: 390, height: 844, init: seen })
+  await page.waitForSelector('.site-head.on')
+  ok(!(await page.locator('.site-head.solid').count()), 'clear over the sky at the top')
+  await page.evaluate(() => scrollTo({ top: 40, behavior: 'instant' }))
+  ok(await page.waitForSelector('.site-head.solid', { timeout: 2000 }).then(() => true, () => false), 'its background after 40px')
+})
+
 task('Motion: a jump by link lands on the finished state', async ({ open, ok }) => {
   const page = await open({ init: seen })
   await page.click('.site-head nav a[href="#projects"]')
@@ -988,6 +1080,8 @@ for (const [width, height] of [[390, 844], [1440, 900]])
       if (r) bad.push(`${href} ${r}`)
     }
     ok(!bad.length, `${links.length} links land under the 56px header`, bad.join(', '))
+    const skip = await page.getAttribute('.skip-link', 'href')
+    ok(skip === '#evaluate', 'Skip to content goes to the first section after the opening', skip)
   })
 
 task('External links answer', async ({ open, ok, warn }) => {

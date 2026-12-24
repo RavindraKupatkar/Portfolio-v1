@@ -15,12 +15,12 @@ export const BOXES: Record<BoxId, { name: string; text: string; crew: CrewId; ch
   judge: { name: 'LLM as judge', text: 'Tries again', crew: 'judge', check: true },
   context: { name: 'Context builder', text: 'Collects what the answer needs', crew: 'facts' },
   followup: { name: 'Follow-up question', text: 'Asks instead of guessing', crew: 'clarify' },
-  precheck: { name: 'Response safety precheck', text: 'Fetches and checks knowledge, memory and API data, masks personal data again', crew: 'redact', check: true },
+  precheck: { name: 'Response safety precheck', text: 'Fetches and checks knowledge, memory and API data, checks pharmacy rules, masks personal and health data', crew: 'redact', check: true },
   agent: { name: 'Response agent', text: 'Writes the reply', crew: 'writer' },
-  gate: { name: 'Compliance gate', text: 'Leaks or broken pharmacy rules? Then a safe standard reply', crew: 'gate', check: true },
+  gate: { name: 'Compliance gate', text: 'Leaked personal or health data, or a broken pharmacy rule? Then a safe standard reply', crew: 'gate', check: true },
   save: { name: 'Update memory', text: 'Saves the chat', crew: 'memory' },
   reply: { name: 'You', text: 'Get the reply', crew: 'customer' },
-  store: { name: 'Knowledge base (RAG) and Memory', text: 'Short-term in Redis, long-term in MongoDB', crew: 'librarian' },
+  store: { name: 'Knowledge base (RAG) and Memory', text: 'Memory: short-term in Redis, long-term in MongoDB', crew: 'librarian' },
 }
 
 const start = (ask: string): Step[] => [
@@ -63,8 +63,8 @@ export const REQUESTS: Request[] = [
     route: [
       ...start(UNCLEAR),
       { box: 'intent', says: 'What does “the other one” mean?' },
-      { box: 'confidence', says: 'Not sure, so it asks a second opinion.', note: 'Not sure' },
-      { box: 'judge', says: 'A second model tries again. It is still not clear.', note: 'Still not clear' },
+      { box: 'confidence', says: 'Not sure, so an LLM judge takes another look.', note: 'Not sure' },
+      { box: 'judge', says: 'The judge tries again. It is still not clear.', note: 'Still not clear' },
       { box: 'confidence', says: 'Still not sure, so it will not guess.', note: 'Still not sure' },
       { box: 'followup', says: 'It asks you a question instead.' },
       ...end('The question is written as the reply.'),

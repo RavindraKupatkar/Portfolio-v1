@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { BOXES, REQUESTS, stateOf, type BoxId } from '../content/cortex.ts'
 import { Crew } from '../crew/Crew.tsx'
+import { motion } from '../motion/motion.ts'
 import { follow } from '../motion/route.ts'
 
 const STEP_MS = 1100
-const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+const SCROLL_KEYS = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']
 
 // column and row of each box on the wide map; rows 2, 4 and 6 hold the lines
 const AT: Record<BoxId, [number, number]> = {
@@ -49,7 +50,31 @@ export function CortexRoute() {
   const [run, setRun] = useState({ id: REQUESTS[0].id, step: REQUESTS[0].route.length - 1, auto: false })
   const root = useRef<HTMLDivElement>(null)
   const moved = useRef(false)
+  const following = useRef(false)
   useEffect(() => setReady(true), [])
+
+  // once the visitor scrolls, the page is theirs until they press a button again
+  useEffect(() => {
+    const let_go = (e: Event) => {
+      if (!(e instanceof KeyboardEvent) || SCROLL_KEYS.includes(e.key)) following.current = false
+    }
+    const types = ['wheel', 'touchmove', 'keydown']
+    types.forEach((t) => addEventListener(t, let_go, { passive: true }))
+    return () => types.forEach((t) => removeEventListener(t, let_go))
+  }, [])
+
+  // paused, or reduced motion switched on, during a run: straight to its end
+  useEffect(
+    () =>
+      motion.subscribe(() => {
+        if (motion.allowed()) return
+        setRun((v) => {
+          const end = REQUESTS.find((x) => x.id === v.id)!.route.length - 1
+          return v.auto && v.step < end ? { ...v, step: end } : v
+        })
+      }),
+    [],
+  )
 
   const r = REQUESTS.find((x) => x.id === run.id)!
   const last = r.route.length - 1
@@ -61,13 +86,13 @@ export function CortexRoute() {
   // the only timer: a new run, the other request or leaving the page cancels it
   useEffect(() => {
     if (!run.auto || done) return
-    const timer = setTimeout(() => setRun({ ...run, step: run.step + 1 }), reducedMotion() ? 100 : STEP_MS)
+    const timer = setTimeout(() => setRun({ ...run, step: run.step + 1 }), motion.allowed() ? STEP_MS : 100)
     return () => clearTimeout(timer)
   }, [run, done])
 
   // on a phone the map is taller than the screen, so the page follows the request
   useEffect(() => {
-    if (!moved.current || (run.auto && reducedMotion())) return
+    if (!following.current || (run.auto && !motion.allowed())) return
     // at the end it goes on to the reply, which would otherwise sit under the bar
     const boxes = [...root.current!.querySelectorAll(done ? '.answer' : '[data-now]')]
     boxes.find((e) => e.getBoundingClientRect().width > 1)?.scrollIntoView({ block: 'nearest' })
@@ -79,7 +104,7 @@ export function CortexRoute() {
   }, [run])
 
   const go = (step: number, auto: boolean) => {
-    moved.current = true
+    moved.current = following.current = true
     setRun({ id: r.id, step, auto })
   }
   const lineClass = (box: BoxId) => {
@@ -99,7 +124,7 @@ export function CortexRoute() {
               autoComplete="off"
               checked={x.id === r.id}
               onChange={() => {
-                moved.current = false
+                moved.current = following.current = false
                 setRun({ id: x.id, step: -1, auto: false })
               }}
             />
@@ -197,8 +222,8 @@ export function CortexRoute() {
             {line}
           </p>
           <div hidden={!ready}>
-            {/* reduced motion: one step short, so the status still changes and the result is announced */}
-            <button type="button" className="go" onClick={() => go(reducedMotion() ? last - 1 : 0, true)}>
+            {/* paused or reduced motion: one step short, so the status still changes and the result is announced */}
+            <button type="button" className="go" onClick={() => go(motion.allowed() ? 0 : last - 1, true)}>
               Run
             </button>
             <button type="button" onClick={() => go(done ? 0 : run.step + 1, false)}>

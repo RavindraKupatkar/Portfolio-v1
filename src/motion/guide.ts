@@ -1,6 +1,6 @@
 /* The owner's cartoon on the line between two sections. There is only one of him, so only one is ever seen. */
 import { figure } from '../crew/figure.ts'
-import { motion } from './motion.ts'
+import { motion, reduced } from './motion.ts'
 
 export function startGuide(signal: AbortSignal) {
   const guide = document.createElement('div')
@@ -23,7 +23,7 @@ export function startGuide(signal: AbortSignal) {
   let placed = ''
   const place = () => {
     frame = 0
-    guide.hidden = matchMedia('(prefers-reduced-motion: reduce)').matches
+    guide.hidden = reduced()
     if (guide.hidden) return
     // the line nearest below the header; between two lines he stays on the last one
     at = sections.find((s) => { const top = s.getBoundingClientRect().top; return top > 56 && top < innerHeight }) ?? at

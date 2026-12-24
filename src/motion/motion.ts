@@ -5,7 +5,7 @@ import { startGuide } from './guide.ts'
 
 const KEY = 'motionPaused'
 const subscribers = new Set<() => void>()
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 let stopped = false
 try {
   stopped = !!sessionStorage.getItem(KEY)
@@ -238,7 +238,7 @@ function see(entries: IntersectionObserverEntry[]) {
       continue
     }
     if (!state) el.dataset.fx = 'wait'
-    if (el.dataset.fx === 'wait' && (intersectionRatio >= 0.6 || intersectionRect.height >= innerHeight * 0.35)) {
+    if (el.dataset.fx === 'wait' && (intersectionRatio >= 0.2 || intersectionRect.height >= innerHeight * 0.35)) {
       el.dataset.fx = 'play'
       w.undo = EFFECTS[w.kind].play(el)
       w.timer = window.setTimeout(finish, EFFECTS[w.kind].ms, el)
@@ -267,7 +267,7 @@ function apply() {
 
 const TARGETS: [Kind, string][] = [
   ['keys', 'main > section:not(#top) h2'],
-  ['mark', '#evaluate h3:has(.mk)'],
+  ['mark', '#evaluate h3'],
   ['bar', '#evaluate .figs .bar'],
   ['count', '.large .results li, #evaluate .more li'],
   ['dots', '#evaluate .dots'],

@@ -2,7 +2,7 @@
 import { motion } from '../motion/motion.ts'
 
 const TURN = 1050 // ms from one speaker to the next, as in opening.css
-const TYPE_AT = 350
+const TYPE_AT = 180 // the bubble starts to open here (opening.css)
 const TYPE_FOR = 800
 
 export function bubbles(list: HTMLElement) {
@@ -32,7 +32,7 @@ export function bubbles(list: HTMLElement) {
     let began: number | undefined
     const step = (now: number) => {
       const t = now - (began ??= now)
-      texts.forEach((text, i) => ranges[i].setStart(text, Math.round(text.length * Math.min(1, Math.max(0, (t - i * TURN - TYPE_AT) / TYPE_FOR)))))
+      texts.forEach((text, i) => ranges[i].setStart(text, Math.max(text.data.indexOf(' '), Math.round(text.length * Math.min(1, Math.max(0, (t - i * TURN - TYPE_AT) / TYPE_FOR))))))
       if (t < (texts.length - 1) * TURN + TYPE_AT + TYPE_FOR) frame = requestAnimationFrame(step)
       else done()
     }
