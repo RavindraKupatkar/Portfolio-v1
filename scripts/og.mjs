@@ -40,10 +40,17 @@ const h = (type, props, ...children) => ({
   props: { ...props, children: children.length === 1 ? children[0] : children },
 })
 
+/**
+ * Must stay in step with IMPACT in src/content/metrics.ts.
+ *
+ * Three tiles, because a fourth does not fit the 1200x630 row. Almarai has no
+ * U+2192 glyph and satori is given no fallback font, so arrows rasterise as
+ * tofu. Everything here must be renderable in Almarai alone.
+ */
 const metrics = [
-  ['100k+', 'records classified'],
-  ['10k+', 'queries / month'],
-  ['~40%', 'accuracy lift'],
+  ['96%+', 'scenario pass rate, from 82%'],
+  ['~7 min', '57 test scenarios'],
+  ['-60%', 'document review time'],
 ]
 
 const tree = h(
@@ -78,7 +85,7 @@ const tree = h(
           opacity: 0.55,
         },
       },
-      'Agentic AI Engineer'
+      'AI Engineer'
     ),
     h(
       'div',
@@ -108,7 +115,7 @@ const tree = h(
           opacity: 0.72,
         },
       },
-      'Multi-agent LLM systems for banks and regulated industries — and the part most teams skip: '
+      'Multi-agent LLM systems for banks and regulated industries.'
     ),
     h(
       'div',
@@ -122,7 +129,7 @@ const tree = h(
           marginTop: 4,
         },
       },
-      'proving the agent behaves before it ships.'
+      'Evaluation, guardrails and red teaming.'
     )
   ),
 

@@ -1,9 +1,20 @@
 import { Section, Container } from '../primitives/Layout'
-import { DecodeHeading } from '../motion/DecodeHeading'
+import { RevealHeading } from '../motion/RevealHeading'
 import { Reveal } from '../motion/Reveal'
 import { useStackable } from '../lib/useStackable'
 import { ProjectCard } from './ProjectCard'
 import { PROJECTS } from '../content/projects'
+
+/**
+ * The heading counts the cards out loud, so the number has to come from the
+ * array rather than the copy. It said "Five of them" while five was true and
+ * would have quietly started lying the moment a sixth was added.
+ */
+const COUNT_WORDS = [
+  'None', 'One', 'Two', 'Three', 'Four', 'Five',
+  'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+]
+const countWord = (n: number) => COUNT_WORDS[n] ?? String(n)
 
 export function Projects() {
   // Enables sticky stacking only when the cards actually fit the viewport.
@@ -12,12 +23,15 @@ export function Projects() {
   return (
     <Section id="projects" noise>
       <Container>
-        <DecodeHeading
+        <RevealHeading
           as="h2"
           size="3xl"
           segments={[
             { text: 'Systems built where being wrong is expensive.', className: 'text-fg' },
-            { text: 'Five of them, with the trade-offs left in.', className: 'text-fg-subtle' },
+            {
+              text: `${countWord(PROJECTS.length)} of them, with the trade-offs left in.`,
+              className: 'text-fg-subtle',
+            },
           ]}
         />
 
@@ -27,9 +41,8 @@ export function Projects() {
           viewport — see the comment in lib/useStackable.ts for why that has to
           be measured rather than expressed as a media query.
 
-          The Reveal sits INSIDE the sticky wrapper deliberately: the wrapper
-          carries the scroll-driven recede transform, and stacking two
-          transforms on one element would have them fight.
+          The Reveal sits INSIDE the sticky wrapper so its transform never
+          applies to the sticky element itself.
         */}
         <div
           ref={stackRef}

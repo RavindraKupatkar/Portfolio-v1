@@ -38,8 +38,7 @@ export function useStackable<T extends HTMLElement>(offsetPx = 84) {
       const cards = Array.from(el.children) as HTMLElement[]
       if (cards.length === 0) return
 
-      // offsetHeight ignores the scroll-driven scale transform, so the
-      // measurement stays stable while cards are mid-animation.
+      // offsetHeight ignores transforms, so the reveal cannot skew it.
       const tallest = Math.max(...cards.map((c) => c.offsetHeight))
       const usable = window.innerHeight - offsetPx
 

@@ -11,6 +11,45 @@ import type { DiagramSpec } from '../types/content'
  * is worse than a node that does nothing.
  */
 export const DIAGRAMS: Record<string, DiagramSpec> = {
+  /*
+   * The RHB assistant, drawn as the test loop around it: every turn is checked
+   * in code, then the finished chat is judged.
+   */
+  assistant: {
+    stages: [
+      {
+        id: 'customer',
+        label: 'LLM customer',
+        detail: 'An LLM plays the customer and chats with the assistant.',
+      },
+      {
+        id: 'bank',
+        label: 'Mock bank',
+        detail: 'The assistant under test makes its transfers and bill payments against a mock bank.',
+      },
+      {
+        id: 'rules',
+        label: 'Code rules',
+        accent: true,
+        detail: 'Plain-code safety rules check every turn.',
+      },
+      {
+        id: 'judge',
+        label: 'LLM judge',
+        accent: true,
+        detail:
+          'Grades the finished chat. Every criticism has to quote a turn, and code checks the quote.',
+      },
+      { id: 'verdict', label: 'Pass or fail', gate: true },
+    ],
+    branches: [
+      { from: 'verdict', label: 'Fix and re-run', reject: true },
+      { from: 'customer', label: 'Attack scenarios' },
+    ],
+    caption: 'every turn is checked, then the whole chat is graded',
+    alt: 'An LLM playing the customer, including in attack scenarios, chats with the assistant against a mock bank. Code rules check every turn, an LLM judge grades the finished chat, and the result is a pass or a fail. Failures are fixed and run again.',
+  },
+
   pipeline: {
     stages: [
       {

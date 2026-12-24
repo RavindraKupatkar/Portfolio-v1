@@ -112,6 +112,13 @@ export function ProjectCard({ project }: { project: Project }) {
                 Client engagement — architecture shown, no public code
               </p>
             )}
+
+            {!hasLinks && !project.confidential && project.linksNote && (
+              <p className="flex items-center gap-(--spacing-3xs) font-mono text-2xs text-fg-faint">
+                <Lock size={12} aria-hidden="true" />
+                {project.linksNote}
+              </p>
+            )}
           </div>
         </div>
 

@@ -114,8 +114,8 @@ export type Project = {
   outcome: string[]
   stack: string[]
   /**
-   * Headline numbers, surfaced above the body copy. Recruiters spend 7-10s on
-   * first view, and these were previously buried inside `outcome` prose.
+   * Headline numbers, surfaced above the body copy. They were previously buried
+   * inside `outcome` prose.
    */
   metrics?: Metric[]
   /**
@@ -124,6 +124,11 @@ export type Project = {
    */
   links?: ProjectLinks
   confidential?: boolean
+  /**
+   * The third case: work that is neither linkable nor a client engagement, so
+   * neither the link row nor the `confidential` lock line fits.
+   */
+  linksNote?: string
   diagram: string
 }
 

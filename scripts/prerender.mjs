@@ -42,8 +42,29 @@ html = html.replace(
 
 await writeFile(htmlPath, html, 'utf8')
 
+/*
+  Stamp <lastmod> into the shipped sitemap.
+
+  Done here rather than in public/sitemap.xml because a checked-in date is a
+  date that goes stale — it would have claimed the site was last touched
+  whenever someone last remembered to edit it by hand. Build time is the one
+  moment the answer is definitionally correct.
+*/
+const sitemapPath = resolve(root, 'dist/sitemap.xml')
+const today = new Date().toISOString().slice(0, 10)
+let sitemap = await readFile(sitemapPath, 'utf8')
+
+if (sitemap.includes('<lastmod>')) {
+  sitemap = sitemap.replace(/<lastmod>[^<]*<\/lastmod>/g, `<lastmod>${today}</lastmod>`)
+} else {
+  sitemap = sitemap.replace(/(<\/loc>)/g, `$1\n    <lastmod>${today}</lastmod>`)
+}
+
+await writeFile(sitemapPath, sitemap, 'utf8')
+
 // The SSR bundle is a build artefact, not something to ship.
 await rm(resolve(root, 'dist-ssr'), { recursive: true, force: true })
 
 const kb = (Buffer.byteLength(appHtml, 'utf8') / 1024).toFixed(1)
 console.log(`✔ prerender: injected ${kb} kB of static HTML + JSON-LD into dist/index.html`)
+console.log(`✔ prerender: stamped sitemap <lastmod> as ${today}`)

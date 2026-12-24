@@ -8,44 +8,49 @@ import type { Project } from '../types/content'
  * Client engagements (TCS, RHB) are marked `confidential` so the card states
  * why there is no repo link instead of leaving it unexplained. AgentShield is
  * independent R&D and carries a real link slot.
+ *
+ * AgentShield is own-time research against targets built for the purpose and is
+ * separate from the RHB engagement. Its card must not suggest the research was
+ * run on a bank.
  */
 export const PROJECTS: Project[] = [
   {
-    id: 'cortexiq',
-    title: 'CortexIQ',
-    kicker: 'Multi-agent dialogue under hard compliance limits',
-    org: 'Tata Consultancy Services',
-    period: 'Oct 2025 — Jun 2026',
+    id: 'rhb-assistant',
+    title: 'Retail Banking Assistant',
+    kicker: 'Testing the whole chat, up to the payment',
+    org: 'RHB Banking Group',
+    period: 'Jul 2026 — Present',
     problem:
-      'A pharmacy claims domain needed conversational AI, but PII/PHI rules and hallucination risk were hard limits, not preferences. Anything the model said had to be defensible to a compliance reviewer months later.',
+      'Customers send transfers and pay bills by chatting with this assistant, now in pilot. Checking one reply at a time cannot see a chat that ends in the wrong payment: every reply can look fine while the conversation goes wrong.',
     approach:
-      'A LangGraph pipeline with five discrete stages — intent classification, clarification, contextual grounding, response generation, and a terminal compliance gate that can reject a response before it reaches the user. Every hop is traced, so any answer can be reconstructed after the fact.',
+      'The Scenario Eval Harness, in TypeScript. An LLM plays the customer against a mock bank, code rules check every turn, and an LLM judge grades the finished chat. Each criticism must quote a turn, and code checks the quote.',
     outcome: [
-      'Latency cut from ~7s to ~3s per query by moving agent memory off MongoDB onto Redis',
-      'Presidio replaced with a fine-tuned Qwen2.5-14B redaction layer, removing an external dependency without loosening checks',
-      'Long conversations held in-window through context engineering rather than truncation',
-      'Exposed as an A2A endpoint so other domains could route queries in',
+      'Scenario pass rate up from 82% to 96% or higher in three weeks, with no safety-rule breach in 51 full rounds',
+      '20+ verified product fixes, several for defects that could have moved money wrongly',
+      '57 core scenarios run unattended in about 7 minutes, against an estimated 9 to 19 hours by hand',
+      '100 jailbreak and prompt-injection scenarios in 5 languages, judged by 24 code checks and an LLM judge',
+      '8 release-acceptance checks, endorsed in Oct 2026 as the deployment gate',
     ],
     metrics: [
-      // No countTo: a first-number parser would animate this to "7s" and stop.
-      { value: '7s → 3s', label: 'query latency' },
-      { value: '5-stage', label: 'traced pipeline' },
-      { value: 'Qwen2.5-14B', label: 'in-house redaction' },
+      // No countTo: the value is a range.
+      { value: '82% → 96%+', label: 'scenario pass rate' },
+      { value: '57', label: 'core scenarios', countTo: 57 },
+      { value: '20+', label: 'product fixes', countTo: 20, suffix: '+' },
     ],
-    stack: ['LangGraph', 'Gemini', 'Qwen2.5-14B', 'Redis', 'Agent Lightning', 'A2A'],
+    stack: ['TypeScript', 'Azure AI Foundry', 'LLM User Simulation', 'LLM-as-Judge'],
     confidential: true,
-    diagram: 'pipeline',
+    diagram: 'assistant',
   },
   {
     id: 'agentshield',
     title: 'AgentShield',
-    kicker: 'Pointing agent swarms at AI systems to see what breaks',
+    kicker: 'Attacking AI apps I built myself',
     org: 'Independent R&D',
     period: '2026 — Present',
     problem:
-      'Agentic systems fail in ways classic application security never had to model. Prompt injection, tool abuse, and credentials leaking through an agent chain have no equivalent in a standard pentest playbook.',
+      'Agentic systems fail in ways classic application security never had to model. Prompt injection, tool abuse, and credentials leaking through an agent chain have no equivalent in a standard pentest playbook — and there is no safe way to learn that on someone else’s production system.',
     approach:
-      'Extended PentAGI, an open-source autonomous penetration testing platform, and ran agentic red-team assessments against self-hosted AI applications modelled on banking and pharmacy workloads. A swarm of specialised agents splits recon, planning, and exploitation across 20+ tools in sandboxed containers.',
+      'Own time, own hardware, own targets: self-hosted AI applications I built specifically to attack, modelled on banking and pharmacy workloads but containing nothing real. Extended PentAGI, an open-source autonomous penetration testing platform, so a swarm of specialised agents could split recon, planning and exploitation in sandboxed containers.',
     outcome: [
       'Identified and CVSS-scored known CVEs in target stacks',
       'Surfaced previously unreported issues in my own test environments',
@@ -53,13 +58,13 @@ export const PROJECTS: Project[] = [
       'Ran entirely on local models via LiteLLM, keeping assessments off third-party APIs',
     ],
     metrics: [
-      { value: '20+', label: 'tools orchestrated', countTo: 20, suffix: '+' },
       { value: 'MITRE ATT&CK', label: 'threat mapping' },
       { value: 'local-only', label: 'model inference' },
     ],
     stack: ['PentAGI', 'MITRE ATT&CK', 'nmap', 'metasploit', 'vLLM', 'Neo4j', 'OpenTelemetry'],
     // Independent R&D — add repo / demo / writeup URLs here and the card picks
     // them up automatically. Absent keys simply do not render.
+    //
     links: {},
     diagram: 'threat',
   },
@@ -92,6 +97,32 @@ export const PROJECTS: Project[] = [
       repo: 'https://github.com/RavindraKupatkar/Agentic-RAG-with-OKF-support-with-observability-by-Grafana',
     },
     diagram: 'ragflow',
+  },
+  {
+    id: 'cortexiq',
+    title: 'CortexIQ',
+    kicker: 'Multi-agent dialogue under hard compliance limits',
+    org: 'Tata Consultancy Services',
+    period: 'Oct 2025 — Jun 2026',
+    problem:
+      'A pharmacy claims domain needed conversational AI, but PII/PHI rules and hallucination risk were hard limits, not preferences. Anything the model said had to be defensible to a compliance reviewer months later.',
+    approach:
+      'A LangGraph pipeline with five discrete stages — intent classification, clarification, contextual grounding, response generation, and a terminal compliance gate that can reject a response before it reaches the user. Every hop is traced, so any answer can be reconstructed after the fact.',
+    outcome: [
+      'Latency cut from ~7s to ~3s per query by moving agent memory off MongoDB onto Redis',
+      'Presidio replaced with a fine-tuned Qwen2.5-14B redaction layer, removing an external dependency without loosening checks',
+      'Long conversations held in-window through context engineering rather than truncation',
+      'Exposed as an A2A endpoint so other domains could route queries in',
+    ],
+    metrics: [
+      // No countTo: a first-number parser would animate this to "7s" and stop.
+      { value: '7s → 3s', label: 'query latency' },
+      { value: '5-stage', label: 'traced pipeline' },
+      { value: 'Qwen2.5-14B', label: 'in-house redaction' },
+    ],
+    stack: ['LangGraph', 'Gemini', 'Qwen2.5-14B', 'Redis', 'Agent Lightning', 'A2A'],
+    confidential: true,
+    diagram: 'pipeline',
   },
   {
     id: 'nhtsa',

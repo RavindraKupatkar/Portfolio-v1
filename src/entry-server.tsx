@@ -27,7 +27,8 @@ export function jsonLd(): string {
     '@id': `${SITE.url}/#person`,
     name: SITE.name,
     jobTitle: SITE.role,
-    description: SITE.intro,
+    description:
+      'AI engineer who builds and evaluates LLM, RAG and multi-agent systems, with a focus on LLM evaluation and guardrails.',
     url: SITE.url,
     email: `mailto:${LINKS.email}`,
     address: {

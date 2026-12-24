@@ -13,7 +13,7 @@ import { PORTRAIT } from '../content/site'
  * alone is already three and a half years.
  */
 const BIO =
-  'Three and a half years building production AI: most of it at Tata Consultancy Services across banking, pharmaceutical and automotive clients, and now at RHB Banking Group in Kuala Lumpur, where I own evaluation strategy for the division’s LLM applications. The work I care about is the unglamorous half — deciding what has to be true before a system is allowed near a customer.'
+  'Three and a half years building production AI: most of it at Tata Consultancy Services across banking, pharmaceutical and automotive clients, and now at RHB Banking Group in Kuala Lumpur, where I build evaluation and monitoring for a chat banking assistant and lead a team of 3 engineers. The work I care about is the unglamorous half — deciding what has to be true before a system is allowed near a customer.'
 
 export function About() {
   return (
@@ -30,9 +30,9 @@ export function About() {
               className="measure mx-auto"
               segments={[
                 { text: 'I am Ravindra Kupatkar,', className: 'text-fg' },
-                { text: 'an agentic AI engineer.', className: 'font-serif italic text-fg' },
+                { text: 'an AI engineer.', className: 'font-serif italic text-fg' },
                 {
-                  text: 'Built it — multi-agent systems for banks, pharma and automotive. Broke it — red-teaming agentic AI as independent research. Now I decide what’s allowed to ship.',
+                  text: 'I build and evaluate LLM, RAG and multi-agent systems for banks, pharma and automotive.',
                   className: 'text-fg',
                 },
               ]}

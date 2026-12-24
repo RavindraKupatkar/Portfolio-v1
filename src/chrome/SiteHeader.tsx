@@ -53,13 +53,18 @@ export function SiteHeader() {
       */}
       <header
         className={cn(
-          'fixed inset-x-0 top-0 z-(--z-header) flex justify-center transition-colors duration-300',
+          /* `pointer-events-none` on the bar, restored on the nav below.
+             The header spans the full viewport width and ~3.5rem of height,
+             and it is fully transparent until `stuck` — so without this it
+             silently swallows every click in that band, gutters included.
+             That is not hypothetical: it ate clicks on the Contact section. */
+          'pointer-events-none fixed inset-x-0 top-0 z-(--z-header) flex justify-center transition-colors duration-300',
           stuck && 'bg-ink/85 backdrop-blur-md'
         )}
       >
         <nav
           aria-label="Primary"
-          className="flex w-full max-w-(--container-content) items-center justify-between px-(--spacing-gutter) py-(--spacing-2xs)"
+          className="pointer-events-auto flex w-full max-w-(--container-content) items-center justify-between px-(--spacing-gutter) py-(--spacing-2xs)"
         >
           <a
             href="#top"

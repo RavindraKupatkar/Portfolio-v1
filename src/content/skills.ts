@@ -32,7 +32,7 @@ export const SKILLS: SkillGroup[] = [
   {
     group: 'Cloud & Platform',
     items: [
-      'Azure', 'GCP Vertex AI', 'AWS Bedrock', 'Lambda', 'SQS', 'Docker',
+      'Python', 'TypeScript', 'Azure', 'GCP Vertex AI', 'AWS Bedrock', 'Lambda', 'SQS', 'Docker',
       'PostgreSQL', 'Redis', 'Neo4j', 'OpenTelemetry', 'Langfuse',
     ],
   },
@@ -40,7 +40,7 @@ export const SKILLS: SkillGroup[] = [
     group: 'Security',
     items: [
       'MITRE ATT&CK', 'Threat Modeling', 'CVE / CVSS', 'Red Teaming',
-      'Zero-Trust', 'Intel SGX', 'AWS Nitro Enclaves',
+      'Zero-Trust',
     ],
   },
 ]

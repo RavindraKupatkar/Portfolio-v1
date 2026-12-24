@@ -6,9 +6,8 @@ import { IMPACT } from '../content/metrics'
 /**
  * The impact strip.
  *
- * Sits directly under the hero so the hard numbers land inside the 7–10 second
- * window a recruiter actually spends on a first visit. Every figure here is
- * already claimed in content/projects.ts — this just stops them being buried
+ * Sits directly under the hero so the numbers are seen early. Every figure here
+ * is already claimed in content/projects.ts — this just stops them being buried
  * three paragraphs into a card.
  *
  * Set in mono so numbers read as instrument output rather than marketing.

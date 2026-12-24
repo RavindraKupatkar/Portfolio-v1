@@ -175,10 +175,10 @@
   min-block-size: 34rem;
 }
 
-/* Short landscape phones: let the hero grow rather than crush its content. */
+/* Short landscape phones: fit one screen. The height must stay definite or the
+   card's `h-full` collapses to 0; the floor keeps the content from being clipped. */
 @media (orientation: landscape) and (height <= 30rem) {
   .hero-shell {
-    block-size: auto;
-    min-block-size: 32rem;
+    min-block-size: 22rem;
   }
 }

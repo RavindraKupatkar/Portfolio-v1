@@ -15,12 +15,12 @@ export const SITE = {
   /** Rendered as the hero H1, one word per line. */
   nameLines: ['Ravindra', 'Kupatkar'],
   firstName: 'Ravindra',
-  role: 'Agentic AI Engineer',
+  role: 'AI Engineer',
   tagline: 'Multi-agent systems, evaluation, guardrails',
   location: 'Kuala Lumpur, Malaysia',
   timezone: 'UTC+8',
   url: 'https://ravindra-portfolio-v1.web.app',
-  intro: 'Built it. Broke it. Now I decide if it ships.',
+  intro: 'I build evaluation and monitoring for a chat banking assistant at RHB, now in pilot.',
   availability: 'Open to senior & lead roles',
   availabilityDetail: 'Open to relocation and remote. Kuala Lumpur based, one month notice.',
 } as const

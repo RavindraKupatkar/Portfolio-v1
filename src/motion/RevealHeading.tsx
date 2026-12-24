@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { Fragment, useEffect, useRef } from 'react'
 import type { CSSProperties, ElementType } from 'react'
 import { cn } from '../lib/cn'
 import { observeReveal } from '../lib/reveal'
@@ -48,16 +48,16 @@ export function RevealHeading({
       as={as}
       size={size}
       ref={ref}
-      className={cn(
-        'reveal-stagger flex flex-wrap gap-x-[0.28em]',
-        center && 'justify-center text-center',
-        className
-      )}
+      className={cn('reveal-stagger', center && 'text-center', className)}
     >
       {words.map((word, i) => (
-        <span key={`${word.text}-${i}`} className={word.className} style={{ '--i': i } as CSSProperties}>
-          {word.text}
-        </span>
+        // The space sits between the inline-block spans so text reads as words.
+        <Fragment key={`${word.text}-${i}`}>
+          {i > 0 && ' '}
+          <span className={word.className} style={{ '--i': i } as CSSProperties}>
+            {word.text}
+          </span>
+        </Fragment>
       ))}
     </Heading>
   )
