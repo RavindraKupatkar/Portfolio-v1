@@ -11,6 +11,13 @@ export const SITE = {
   location: 'Kuala Lumpur',
   timezone: 'UTC+8',
   notice: 'One month notice',
+  /** Four words on the first screen, each linking to what proves it in the RHB study. */
+  proofs: [
+    { word: 'Precision', proof: 'No safety-rule breach in 51 full test rounds.', href: '#rhb-pass' },
+    { word: 'Judgement', proof: 'Compared 684 chats. The bigger model added nothing, so the small one stayed.', href: '#rhb-684' },
+    { word: 'Ownership', proof: 'Built the test harness. Pass rate from 82% to 96% or higher in three weeks.', href: '#rhb-pass' },
+    { word: 'Leadership', proof: 'Lead a team of 3 engineers at RHB.', href: '#rhb-team' },
+  ],
 } as const
 
 export const LINKS = {

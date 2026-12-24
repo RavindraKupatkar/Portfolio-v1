@@ -368,6 +368,32 @@ task('First screen: crew tooltips', async ({ open, ok }) => {
   ok(count === 5 && !problems.length, `${count} tooltips: reachable with the pointer, closed by Escape`, problems.join('; '))
 })
 
+// both sides of the width and height where the words move beside the name, and the widest squeeze (1320)
+task('First screen: the four words touch nothing', async ({ open, ok }) => {
+  const page = await open({ init: seen })
+  await page.waitForSelector('.replay:visible')
+  for (const [width, height] of [[320, 640], [374, 700], [390, 844], [600, 900], [768, 1024], [844, 390], [1099, 900], [1100, 640], [1100, 900], [1280, 720], [1320, 1000], [1440, 900], [1920, 1080]]) {
+    await page.setViewportSize({ width, height })
+    const hit = await page.evaluate(() => {
+      const words = all('#top .proofs a').map((a) => a.getBoundingClientRect())
+      const tips = all('#top .tip')
+      tips.forEach((t) => (t.style.display = 'block'))
+      // a paragraph's box is as wide as its column, so the lines of text are measured instead
+      const boxes = (e) => {
+        if (e.tagName !== 'P') return [e.getBoundingClientRect()]
+        const range = document.createRange()
+        range.selectNodeContents(e)
+        return [...range.getClientRects()]
+      }
+      const found = all('#top :is(.role, .say, .where, .btn, .mate svg > *, .tip, .ctrl button:not([hidden]))')
+        .filter((e) => boxes(e).some((r) => words.some((w) => r.left < w.right && r.right > w.left && r.top < w.bottom && r.bottom > w.top)))
+      tips.forEach((t) => (t.style.display = ''))
+      return found.map((e) => e.closest('.mate, p, a, .ctrl').getAttribute('class'))
+    })
+    ok(!hit.length, `${width}x${height}`, [...new Set(hit)].join(', '))
+  }
+})
+
 /* ---- demo and waits ------------------------------------------------------ */
 
 const gateClass = (page) => page.evaluate(() => one('#rhb .box.gate').className.split(' ').pop())

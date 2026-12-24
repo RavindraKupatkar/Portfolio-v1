@@ -219,7 +219,7 @@ export function RhbCase() {
             <Bar label="With the harness, unattended: about 7 minutes" width={(7 / (19 * 60)) * 100} tone="teal" />
             <figcaption>Both bars are drawn to the same time scale.</figcaption>
           </figure>
-          <figure>
+          <figure id="rhb-pass">
             <h3>Pass rate: 82% to 96% or higher in three weeks</h3>
             <Bar label="Start: 82%" width={82} />
             <Bar label="Three weeks later: 96% or higher" width={96} tone="green" />
@@ -241,10 +241,10 @@ export function RhbCase() {
         </div>
 
         <ul className="more">
-          <li><b>3</b> engineers in the team I lead.</li>
+          <li id="rhb-team"><b>3</b> engineers in the team I lead.</li>
           <li><b>8</b> release checks on money safety, hallucination and judge reliability, endorsed in October 2026 as the deployment gate.</li>
           <li><b>100</b> attack scenarios in 5 languages, including Malay, Manglish and Tamil.</li>
-          <li><b>684</b> chats compared, and the assistant stayed on the small model: the larger one added no pass-rate gain at several times the cost.</li>
+          <li id="rhb-684"><b>684</b> chats compared, and the assistant stayed on the small model: the larger one added no pass-rate gain at several times the cost.</li>
           <li><b>94%</b> of the time the biller code read from a bill photo was payable, and it was never wrong and payable, across 144 trials. Earlier work.</li>
         </ul>
       </div>

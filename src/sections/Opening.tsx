@@ -107,6 +107,17 @@ export function Opening() {
         </div>
       </div>
 
+      <ul className="proofs">
+        {SITE.proofs.map(({ word, proof, href }) => (
+          <li key={word}>
+            <a href={href}>
+              <b>{word}</b>
+              <span>{proof}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+
       <div className="letters" aria-hidden="true" />
       <div className="stage" aria-hidden="true" />
     </section>

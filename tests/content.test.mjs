@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { PROJECTS } from '../src/content/projects.ts'
 import { SKILLS } from '../src/content/skills.ts'
+import { SITE } from '../src/content/site.ts'
 
 const ids = PROJECTS.map((p) => p.id)
 
@@ -30,4 +31,10 @@ test('every skill names projects that exist', () => {
     assert.ok(s.projects.length, s.name)
     for (const id of s.projects) assert.ok(ids.includes(id), `${s.name}: ${id}`)
   }
+})
+
+// that each link has its target is verify.mjs's job: "In-page links" runs on the built page
+test('four words on the first screen, in this order, each with a proof and a place in the RHB study', () => {
+  assert.deepEqual(SITE.proofs.map((p) => p.word), ['Precision', 'Judgement', 'Ownership', 'Leadership'])
+  for (const p of SITE.proofs) assert.ok(p.proof && p.href.startsWith('#rhb-'), p.word)
 })

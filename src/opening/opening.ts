@@ -115,7 +115,7 @@ export function startOpening(hero: HTMLElement): () => void {
   function build() {
     const hr = hero.getBoundingClientRect()
     const W = hr.width
-    const H = hr.height
+    const H = stage.offsetHeight // the first screen: the hero is taller when the four words sit under it
     const small = W < 600
     const rel = (r: DOMRect) => ({ x: r.left - hr.left, y: r.top - hr.top, w: r.width, h: r.height, r: r.right - hr.left, b: r.bottom - hr.top })
     const fs = parseFloat(getComputedStyle(q('.namewrap')).fontSize)
@@ -619,7 +619,7 @@ export function startOpening(hero: HTMLElement): () => void {
     setPaused(!paused)
     run()
   })
-  on(q('.btn.go'), 'click', cutShort)
+  for (const a of hero.querySelectorAll('.btn.go, .proofs a')) on(a, 'click', cutShort)
   on(window, 'hashchange', cutShort)
   // smooth scrolling only once the visitor acts, see base.css
   for (const type of ['pointerdown', 'keydown']) on(window, type, () => root.classList.add('smooth'))
