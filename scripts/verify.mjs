@@ -18,6 +18,8 @@ const CASES = ['shut', 'open', 'shut', 'open'] // the gate for each demo custome
 const csp = JSON.parse(readFileSync(new URL('../firebase.json', import.meta.url))).hosting.headers
   .flatMap((h) => h.headers).find((h) => h.key === 'Content-Security-Policy').value
 
+const SPACING = '*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}'
+
 const tasks = []
 const task = (name, fn, engine = chromium) => tasks.push({ name, fn, engine })
 
@@ -377,10 +379,14 @@ task('First screen: crew tooltips', async ({ open, ok }) => {
 task('First screen: the four words touch nothing', async ({ open, ok }) => {
   const page = await open({ init: seen })
   await page.waitForSelector('.replay:visible')
-  for (const [width, height] of [[320, 640], [374, 700], [390, 844], [600, 900], [768, 1024], [844, 390], [1099, 900], [1100, 640], [1100, 900], [1280, 720], [1320, 1000], [1440, 900], [1920, 1080]]) {
+  const sizes = [[320, 640], [374, 700], [390, 844], [600, 900], [768, 1024], [844, 390], [1024, 768], [1099, 900], [1100, 640], [1100, 900], [1280, 720], [1320, 1000], [1440, 900], [1920, 1080]]
+  // last, with the text spacing a reader may set (WCAG 1.4.12)
+  for (const [width, height, spaced] of [...sizes, [1440, 900, true], [1100, 640, true]]) {
     await page.setViewportSize({ width, height })
-    const hit = await page.evaluate(() => {
-      const words = all('#top .proofs a').map((a) => a.getBoundingClientRect())
+    if (spaced) await page.addStyleTag({ content: SPACING })
+    const { sound, hit } = await page.evaluate(() => {
+      const parts = [...all('#top .proofs b'), ...all('#top .proofs span')]
+      const words = parts.map((e) => e.getBoundingClientRect())
       const tips = all('#top .tip')
       tips.forEach((t) => (t.style.display = 'block'))
       // a paragraph's box is as wide as its column, so the lines of text are measured instead
@@ -390,12 +396,20 @@ task('First screen: the four words touch nothing', async ({ open, ok }) => {
         range.selectNodeContents(e)
         return [...range.getClientRects()]
       }
-      const found = all('#top :is(.role, .say, .where, .btn, .mate svg > *, .tip, .ctrl button:not([hidden]))')
-        .filter((e) => boxes(e).some((r) => words.some((w) => r.left < w.right && r.right > w.left && r.top < w.bottom && r.bottom > w.top)))
+      // one selector each, so a renamed class fails here instead of dropping out
+      const found = ['.role', '.say', '.where', '.actions .btn.go', '.actions .btn:not(.go)',
+        '.m-rav svg > *', '.m-judge svg > *', '.m-thief svg > *', '.m-monitor svg > *', '.m-gate svg > *',
+        '.tip', '.ctrl .skip', '.ctrl .replay', '.ctrl .pause']
+        .flatMap((s) => all(`#top ${s}`))
+        .filter((e) => boxes(e).some((r) => words.some((w) => r.width && r.left < w.right && r.right > w.left && r.top < w.bottom && r.bottom > w.top)))
       tips.forEach((t) => (t.style.display = ''))
-      return found.map((e) => e.closest('.mate, p, a, .ctrl').getAttribute('class'))
+      return {
+        sound: parts.length === 8 && all('#top .proofs li').length === 4 && words.every((w) => w.width > 1 && w.height > 1),
+        hit: found.map((e) => e.closest('.mate, p, a, .ctrl').getAttribute('class')),
+      }
     })
-    ok(!hit.length, `${width}x${height}`, [...new Set(hit)].join(', '))
+    const at = `${width}x${height}${spaced ? ' with text spacing' : ''}`
+    ok(sound && !hit.length, at, sound ? [...new Set(hit)].join(', ') : 'not four words, each with a box')
   }
 })
 
@@ -525,7 +539,7 @@ task('Layout: no sideways overflow from 320 to 1920', async ({ open, ok }) => {
 
 task('Layout: text spacing set by the reader (WCAG 1.4.12)', async ({ open, ok }) => {
   const page = await open({ width: 390, height: 844, init: seen })
-  await page.addStyleTag({ content: '*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}' })
+  await page.addStyleTag({ content: SPACING })
   const out = await sideways(page)
   ok(!out.length, 'no sideways overflow', out.join(', '))
   const clipped = await page.evaluate(() => all('h1, h2, h3, p, li, figcaption, button, summary, a')

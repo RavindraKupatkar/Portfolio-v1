@@ -111,7 +111,7 @@ export function Opening() {
         {SITE.proofs.map(({ word, proof, href }) => (
           <li key={word}>
             <a href={href}>
-              <b>{word}</b>
+              <b>{word}</b>{' '}
               <span>{proof}</span>
             </a>
           </li>

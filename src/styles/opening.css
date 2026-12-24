@@ -40,7 +40,7 @@
   /* four words and their proof: under the buttons, reaching up into the empty foot of the first screen */
   .proofs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 32px; align-self: start; max-width: 452px; margin: -52px 24px 40px max(22px, calc((100vw - 1140px) / 2)); text-shadow: 0 1px 12px rgb(15 9 8 / 0.85); }
   .proofs a { display: block; }
-  .proofs b { display: block; width: max-content; font-size: 30px; line-height: 1.2; text-decoration: underline 2px rgb(255 243 223 / 0.35); text-underline-offset: 6px; }
+  .proofs b { display: block; width: max-content; font-weight: 800; font-size: 30px; line-height: 1.2; text-decoration: underline 2px rgb(255 243 223 / 0.35); text-underline-offset: 6px; }
   .proofs span { display: block; margin-top: 10px; font-size: 14px; line-height: 1.45; color: #e9d9c2; text-wrap: pretty; }
 
   .opening &.hero h1 { color: transparent; -webkit-text-stroke: 1.4px var(--color-cream); text-shadow: none; }
@@ -125,12 +125,14 @@
   /* beside the name, bottom level with the buttons: only where measured to leave 32px to the lines and the crew */
   @media (min-width: 1100px) and (min-height: 640px) {
     .proofs { position: absolute; right: max(22px, calc((100vw - 1140px) / 2)); bottom: 76px; width: 440px; max-width: none; margin: 0; }
+    .copy { padding-right: calc(max(22px, (100vw - 1140px) / 2) + 456px); } /* the lines wrap before the words, at any text spacing */
   }
   @media print {
     .ctrl, .stage, .letters, .sky { display: none; }
     &.hero { grid-template-rows: auto auto; background: none; color: var(--color-ink); }
     .proofs { position: static; width: auto; margin: 0 24px 24px 22px; text-shadow: none; }
     .proofs span { color: var(--color-ink); }
+    .copy { padding-right: 24px; }
     &.hero :is(.copy, .role, .where) { color: var(--color-ink); text-shadow: none; }
     &.hero h1 { color: var(--color-ink) !important; -webkit-text-stroke: 0 !important; }
     &.hero .btn { border-color: var(--color-ink) !important; background: none !important; color: var(--color-ink) !important; }

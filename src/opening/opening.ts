@@ -105,7 +105,7 @@ export function startOpening(hero: HTMLElement): () => void {
   let scene: ((t: number) => void) | null = null
   let waiting = false // for the font
   let paused = false
-  let off = true // until the observer says the hero is on screen
+  let off = true // until the observer says the first screen is in view
 
   clearTimeout((window as Window & { openingTimer?: number }).openingTimer)
 
@@ -272,9 +272,9 @@ export function startOpening(hero: HTMLElement): () => void {
         return actor(who, [[t0, from, floor], [t1, end, floor, 'walk'], [out, end, floor], [out + 0.35, from, floor, 'walk']],
           { arms: 'type', gone: out + 0.35, noProp: true, size: () => (small ? 0.7 : 1) })
       })
-      const n = b.el.cloneNode(true) as HTMLElement
-      n.classList.add('ghostbtn', 'done')
-      for (const attr of ['href', 'target', 'rel']) n.removeAttribute(attr)
+      const n = document.createElement('span') // not a clone: a link without href cannot be crawled
+      n.className = `${b.el.className} ghostbtn done`
+      n.textContent = b.el.textContent
       n.style.width = b.w + 'px'
       load(n, (t) => {
         const landed = t >= t1 + 0.18
@@ -644,7 +644,7 @@ export function startOpening(hero: HTMLElement): () => void {
     off = !e.isIntersecting
     run()
   })
-  io.observe(hero)
+  io.observe(stage) // the first screen, not the hero: under it there may be only words, and the film can rest
 
   if (mayMove() && root.classList.contains('opening') && !location.hash) {
     waiting = true
