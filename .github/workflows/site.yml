@@ -5,13 +5,12 @@ on: [push, pull_request]
 permissions:
   contents: read
 
-# PIN-SHA-REQUIRED does not resolve, so nothing runs until each action has a full commit SHA.
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@PIN-SHA-REQUIRED # v4
-      - uses: actions/setup-node@PIN-SHA-REQUIRED # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -37,16 +36,16 @@ jobs:
       - if: env.HAS_KEY != 'true'
         run: echo "Publishing is not set up yet"
       - if: env.HAS_KEY == 'true'
-        uses: actions/checkout@PIN-SHA-REQUIRED # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - if: env.HAS_KEY == 'true'
-        uses: actions/setup-node@PIN-SHA-REQUIRED # v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
       - if: env.HAS_KEY == 'true'
         run: npm ci && npm run build
       - if: env.HAS_KEY == 'true'
-        uses: FirebaseExtended/action-hosting-deploy@PIN-SHA-REQUIRED # v0
+        uses: FirebaseExtended/action-hosting-deploy@29553fc0f0df023a63adbadd02d89f8e4011932a # v0.12.0
         with:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           projectId: ravindra-portfolio-v1
