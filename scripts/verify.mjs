@@ -471,12 +471,14 @@ task('RHB demo: switching customer during a run', async ({ open, ok }) => {
   ok(gate === CASES[2] && (await gateClass(page)) === CASES[2], 'the result belongs to the customer now selected', gate)
 })
 
-task('RHB: the production loop, told without figures', async ({ open, ok }) => {
+task('RHB: the production loop without figures, then the two results', async ({ open, ok }) => {
   const page = await open({ path: '#rhb', init: seen })
-  const { items, text } = await page.evaluate(() => ({ items: all('#rhb-live li').length, text: one('#rhb-live').textContent }))
+  const { items, text, loop } = await page.evaluate(() => ({ items: all('#rhb-live li').length, text: one('#rhb-live').textContent, loop: one('#rhb-live .loop').textContent }))
   ok(items === 5, 'five stations', String(items))
   ok(['Hallucination rate', 'Success rate', 'Failure rate'].every((r) => text.includes(r)), 'the three rates are named')
-  ok(!/[\d%]/.test(text), 'no digit and no percent sign', text.match(/[\d%]/)?.[0])
+  ok(!/[\d%]/.test(loop), 'no digit and no percent sign in the loop', loop.match(/[\d%]/)?.[0])
+  ok(['Planted errors caught: 1,226 of 1,232', 'Clean test chats flagged by mistake: 7 of 1,071'].every((r) => text.includes(r)), 'the two development results are stated')
+  ok(text.includes('Tested again in the harness'), 'the way back is labelled')
 })
 
 task('CortexIQ: the two waits', async ({ open, ok }) => {

@@ -5,10 +5,10 @@ import { Crew } from '../crew/Crew.tsx'
 
 const FACE: Record<DemoCase['id'], CrewId> = { mind: 'changer', honest: 'customer', forged: 'forger', payee: 'hider' }
 const STATIONS: [CrewId, string, string][] = [
-  ['customer', 'Real chat', 'A customer uses the assistant in the pilot.'],
-  ['rules', 'Code checks', 'Plain code checks the chat.'],
-  ['judge', 'LLM judge', 'A model scores the chat.'],
-  ['hollow', 'Human review', 'People review chats.'],
+  ['customer', 'Real chat', 'A customer’s chat in the pilot has ended.'],
+  ['rules', 'Code checks', 'Code compares each payment with what the customer asked for.'],
+  ['judge', 'LLM judge', 'A model looks for invented facts and unsafe replies.'],
+  ['hollow', 'Human review', 'People review the flagged chats.'],
   ['changer', 'New test', 'A failed chat becomes a new scenario in the harness.'],
 ]
 const STEP_MS = 450
@@ -261,7 +261,7 @@ export function RhbCase() {
               ))}
             </ol>
             <p className="again">
-              <span aria-hidden="true">↺ </span>Tested before the next release
+              <span aria-hidden="true">↺ </span>Tested again in the harness
             </p>
             <div className="box watch">
               <Part who="monitor" title="Production monitoring">
@@ -271,7 +271,11 @@ export function RhbCase() {
               </Part>
             </div>
           </div>
-          <figcaption>How it works, without figures: the rates themselves are not public.</figcaption>
+          <div className="figs">
+            <Bar label="Planted errors caught: 1,226 of 1,232" width={(1226 / 1232) * 100} tone="green" />
+            <Bar label="Clean test chats flagged by mistake: 7 of 1,071" width={(7 / 1071) * 100} tone="red" />
+          </div>
+          <figcaption>The two bars are from development tests, with errors planted on purpose in test chats. The live rates are not public.</figcaption>
         </figure>
 
         <ul className="more">

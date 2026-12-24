@@ -76,8 +76,8 @@
   @media print { .off { visibility: visible; } .waiting { display: none; } }
 
   .figs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px 56px; margin-top: 48px; }
-  .figs h3 { margin-bottom: 14px; }
-  .figs figcaption { margin-top: 12px; color: var(--color-soft); font-size: 15px; }
+  .figs h3, #rhb-live > h3 { margin-bottom: 14px; }
+  .figs figcaption, #rhb-live figcaption { margin-top: 12px; color: var(--color-soft); font-size: 15px; }
   .bar { margin-top: 10px; font-weight: 700; }
   .track { display: flex; height: 24px; margin-top: 4px; border-left: 2px solid var(--color-ink); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .track i { flex: none; min-width: 2px; background: var(--color-ink); }
@@ -90,8 +90,8 @@
   .dots .hollow { border: 2px solid var(--color-no); background: none; }
 
   #rhb-live { margin-top: 48px; }
-  #rhb-live > h3 { margin-bottom: 14px; }
-  #rhb-live figcaption { margin-top: 12px; color: var(--color-soft); font-size: 15px; }
+  /* each bar brings its own space above */
+  #rhb-live .figs { row-gap: 0; margin-top: 22px; }
   .loop { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; max-width: 40em; margin-top: 20px; }
   .loop ol { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .loop .box { margin: 0; background: var(--color-paper); }
@@ -116,7 +116,7 @@
     .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
     /* one row, the monitor under the three checks, and the way back drawn around it */
-    .loop { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: auto auto auto; gap: 0 28px; max-width: none; }
+    .loop { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 28px; max-width: none; }
     .loop ol { grid-area: 1 / 1 / 2 / -1; grid-template-columns: subgrid; }
     .loop li + li::before { top: calc(50% - 6px); left: -21px; rotate: -45deg; }
     .loop li .part { flex-direction: column; text-align: center; }
@@ -124,7 +124,7 @@
     .watch .part { justify-content: center; }
     .loop::before { content: ''; grid-area: 2 / 1 / 4 / -1; margin: 0 calc((100% - 112px) / 10) 0.75em; border: solid var(--color-ink); border-width: 0 3px 3px; border-radius: 0 0 14px 14px; }
     .loop::after { content: ''; grid-area: 2 / 1; justify-self: center; align-self: start; width: 12px; height: 12px; margin-top: 3px; border: solid var(--color-ink); border-width: 3px 0 0 3px; rotate: 45deg; }
-    .again { grid-area: 3 / 2 / 4 / 5; justify-self: center; position: relative; padding-inline: 14px; background: var(--color-grey); line-height: 1.5; margin-top: 16px; }
+    .again { grid-area: 3 / 2 / 4 / 5; justify-self: center; position: relative; padding-inline: 14px; background: var(--color-grey); line-height: 1.5; margin-top: 16px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
     .again span { display: none; }
   }
 }
