@@ -29,7 +29,7 @@ const start = (ask: string): Step[] => [
   { box: 'safety', says: 'Safety comes first: nothing unsafe here.' },
 ]
 const end = (written: string): Step[] => [
-  { box: 'precheck', says: 'It fetches the facts and memory, checks them and masks personal data.' },
+  { box: 'precheck', says: 'It fetches the facts and memory, checks them and masks personal and health data.' },
   { box: 'agent', says: written },
   { box: 'gate', says: 'The answer is checked before it is sent. It passes.' },
   { box: 'save', says: 'The chat is saved to memory.' },

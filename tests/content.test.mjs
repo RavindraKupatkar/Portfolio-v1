@@ -46,3 +46,20 @@ test('only the two large projects have a card with problem, own part, results an
   for (const p of large) assert.ok(p.did.length && p.results.length, p.id)
   assert.equal(cardId(PROJECTS[2]), 'bank-search')
 })
+
+test('first screen: the chosen title, tagline and team line, word for word', () => {
+  assert.equal(SITE.role, 'AI Engineer')
+  assert.deepEqual(SITE.titles, ['AI Engineer', 'Agentic AI Engineer', 'Gen AI Engineer'])
+  assert.equal(SITE.tagline, 'You say “something with AI”. I hear an agentic system in production.')
+  assert.equal(SITE.say, 'Judgement finds what you really need. Precision builds the workflow. Ownership keeps it running. Leadership gets the whole team there.')
+  assert.equal(SITE.team, 'I lead a team of 3 at RHB Banking Group. Before that, I led a team of 4 at TCS.')
+  assert.equal(PROJECTS.find((p) => p.id === 'cortexiq').did.at(-1), 'Led a team of 4.')
+})
+
+test('search and share texts carry the new sentence, none the old one', () => {
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
+  const share = 'AI Engineer in Kuala Lumpur. I turn vague requirements into agentic systems that run in production.'
+  assert.equal(read('index.html').split(`content="${share}"`).length - 1, 3)
+  assert.equal(JSON.parse(read('public/site.webmanifest')).description, share)
+  for (const file of ['index.html', 'public/site.webmanifest', 'design-system/MASTER.md', 'src/content/site.ts']) assert.doesNotMatch(read(file), /catch(es)? their mistakes/, file)
+})

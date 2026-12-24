@@ -32,7 +32,7 @@ const html = `<!doctype html>
   .copy { position: absolute; left: 64px; right: 64px; bottom: 34px; text-shadow: 0 2px 14px #130f0d; }
   h1 { margin: 0; font-size: 96px; font-weight: 800; line-height: 1.1; letter-spacing: -0.015em; }
   .role { margin: 4px 0 10px; font-size: 46px; font-weight: 700; color: #ffc46b; }
-  .say { margin: 0; max-width: 1000px; font-size: 36px; line-height: 1.3; }
+  .tagline { margin: 0; max-width: 1000px; font-size: 44px; font-weight: 800; line-height: 1.22; text-wrap: balance; }
 </style>
 <div class="row">
   ${['intent', 'librarian', 'redact', 'judge'].map((id) => crew(id, 140)).join('')}
@@ -42,7 +42,7 @@ const html = `<!doctype html>
 <div class="copy">
   <h1>${SITE.name}</h1>
   <p class="role">${SITE.role}</p>
-  <p class="say">${SITE.say}</p>
+  <p class="tagline">${SITE.tagline}</p>
 </div>`
 
 const browser = await chromium.launch()

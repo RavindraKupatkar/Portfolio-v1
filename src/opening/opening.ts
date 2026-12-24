@@ -17,6 +17,7 @@ export const STAY: Record<'rav' | 'judge' | 'thief' | 'monitor' | 'gate', { sit:
 const FILM = '/media/clouds.mp4'
 const END = 8.75
 const BASELINE = 0.765 // how far down its box a letter's baseline sits
+const WORDS = '.role, .tagline, .say, .team, .where, .actions, .proofs' // the texts that wait for the name
 const HEAD = 57 // head height of a standing figure, in drawing units
 
 type Span = [number, number]
@@ -447,7 +448,7 @@ export function startOpening(hero: HTMLElement): () => void {
     art.style.cssText = 'width:100%;height:100%'
     wipe.appendChild(art)
 
-    const words = [...hero.querySelectorAll<HTMLElement>('.role, .say, .where, .actions, .proofs')]
+    const words = [...hero.querySelectorAll<HTMLElement>(WORDS)]
 
     return function draw(t: number) {
       const w = (1 - ease(prog(t, 0, 1))) * 100
@@ -556,7 +557,7 @@ export function startOpening(hero: HTMLElement): () => void {
     stage.innerHTML = ''
     letters.innerHTML = ''
     drawn.querySelector('.wipe')?.remove()
-    hero.querySelectorAll<HTMLElement>('.role, .say, .where, .actions, .proofs').forEach((e) => (e.style.opacity = ''))
+    hero.querySelectorAll<HTMLElement>(WORDS).forEach((e) => (e.style.opacity = ''))
   }
 
   /* natural: the opening ran to its end, so the four sentences are still to be said */

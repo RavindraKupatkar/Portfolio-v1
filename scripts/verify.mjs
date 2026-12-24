@@ -510,10 +510,34 @@ task('First screen: crew tooltips', async ({ open, ok }) => {
   ok(count === 5 && !problems.length, `${count} tooltips: reachable with the pointer, closed by Escape`, problems.join('; '))
 })
 
+const TAGLINE = 'You say “something with AI”. I hear an agentic system in production.'
+task('First screen: the tagline shows after the opening, "See the work" stays in view', async ({ open, ok }) => {
+  const page = await open({ width: 390, height: 844 })
+  await started(page)
+  ok(await page.evaluate(() => getComputedStyle(one('#top .tagline')).opacity === '0' && getComputedStyle(one('#top .team')).opacity === '0'), 'hidden while the name is typed')
+  await page.keyboard.press('Escape')
+  for (const [width, height] of [[320, 568], [390, 844], [667, 375], [768, 1024], [1100, 640], [1440, 900]]) {
+    await page.setViewportSize({ width, height })
+    const r = await page.evaluate(() => {
+      scrollTo(0, 0)
+      const line = one('#top .tagline')
+      const size = (s) => parseFloat(getComputedStyle(one(s)).fontSize)
+      return {
+        text: line.textContent,
+        shown: ['.tagline', '.team'].every((s) => one(`#top ${s}`).checkVisibility({ opacityProperty: true })),
+        lead: size('#top .tagline') >= size('#top .role') && size('#top .tagline') > size('#top .say'),
+        see: Math.round(one('#top .btn.go').getBoundingClientRect().bottom),
+      }
+    })
+    ok(r.text === TAGLINE && r.shown && r.lead, `the tagline leads at ${width}x${height}`, JSON.stringify(r))
+    ok(r.see <= height, `"See the work" in the first screen at ${width}x${height}`, `ends at ${r.see}`)
+  }
+})
+
 // both sides of the width and height where the words move beside the name, and the widest squeeze (1320)
 task('First screen: the four words touch nothing', async ({ open, ok }) => {
   const page = await open({ init: seen })
-  const sizes = [[320, 640], [568, 320], [374, 700], [390, 844], [600, 900], [768, 1024], [844, 390], [1024, 768], [1099, 900], [1100, 640], [1100, 900], [1280, 720], [1320, 1000], [1440, 900], [1920, 1080]]
+  const sizes = [[320, 568], [320, 640], [568, 320], [667, 375], [374, 700], [390, 844], [600, 900], [768, 1024], [844, 390], [1024, 768], [1099, 900], [1100, 640], [1100, 900], [1280, 720], [1320, 1000], [1440, 900], [1920, 1080]]
   // last, with the text spacing a reader may set (WCAG 1.4.12)
   for (const [width, height, spaced] of [...sizes, [1440, 900, true], [1100, 640, true]]) {
     await page.setViewportSize({ width, height })
@@ -536,7 +560,7 @@ task('First screen: the four words touch nothing', async ({ open, ok }) => {
         return [...range.getClientRects()]
       }
       // one selector each, so a renamed class fails here instead of dropping out
-      const found = ['.role', '.say', '.where', '.actions .btn.go', '.actions .btn:not(.go)',
+      const found = ['.role > span', '.tagline', '.say', '.team', '.where', '.actions .btn.go', '.actions .btn:not(.go)',
         '.m-rav svg > *', '.m-judge svg > *', '.m-thief svg > *', '.m-monitor svg > *', '.m-gate svg > *',
         '.tip', '.ctrl .skip', '.ctrl .replay']
         .flatMap((s) => all(`#top ${s}`))

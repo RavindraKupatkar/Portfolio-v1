@@ -39,6 +39,7 @@ export const PROJECTS: Project[] = [
       'Fine-tuned Qwen2.5-14B to find personal data, in place of Presidio.',
       'Set up guardrails, tracing and answer evaluation.',
       'Tried RLHF with Microsoft Agent Lightning, and designed a feedback loop that collects data for it.',
+      'Led a team of 4.',
     ],
     results: [
       { value: 'About 7 s to 3 s', label: 'wait for an answer' },

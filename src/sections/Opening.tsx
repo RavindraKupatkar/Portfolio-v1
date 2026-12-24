@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { Fragment, useEffect, useRef } from 'react'
 import { CREW } from '../content/crew'
 import { LINKS, SITE } from '../content/site'
 import { Crew } from '../crew/Crew'
@@ -103,8 +103,25 @@ export function Opening() {
           <Mate id="thief" />
           <Mate id="monitor" />
         </div>
-        <p className="role">{SITE.role}</p>
-        <p className="say">{SITE.say}</p>
+        <p className="role">
+          {SITE.titles.map((title, i) => (
+            <Fragment key={title}>
+              {i > 0 && (
+                <>
+                  <span className="sr-only">,</span>
+                  <i aria-hidden="true"> |</i>{' '}
+                </>
+              )}
+              <span>{title}</span>
+            </Fragment>
+          ))}
+        </p>
+        <p className="tagline">{SITE.tagline}</p>
+        <p className="say">
+          {/* split on the four words: every second piece is one of them */}
+          {SITE.say.split(/(Judgement|Precision|Ownership|Leadership)/).map((part, i) => (i % 2 ? <b key={part}>{part}</b> : part))}
+        </p>
+        <p className="team">{SITE.team}</p>
         <p className="where">{SITE.where}</p>
         <div className="actions">
           <a className="btn go" href="#samples">See the work</a>

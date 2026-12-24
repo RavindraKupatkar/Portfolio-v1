@@ -4,9 +4,14 @@ export const SITE = {
   name: 'Ravindra Kupatkar',
   /** Rendered as the H1, one word per line. */
   nameLines: ['Ravindra', 'Kupatkar'],
+  /** The short title: tab name, share card, JSON-LD. */
   role: 'AI Engineer',
+  /** The first screen names all three. */
+  titles: ['AI Engineer', 'Agentic AI Engineer', 'Gen AI Engineer'],
+  tagline: 'You say “something with AI”. I hear an agentic system in production.',
   url: 'https://ravindra-portfolio-v1.web.app',
-  say: 'I build AI agents, and the tests that catch their mistakes before those reach anyone.',
+  say: 'Judgement finds what you really need. Precision builds the workflow. Ownership keeps it running. Leadership gets the whole team there.',
+  team: 'I lead a team of 3 at RHB Banking Group. Before that, I led a team of 4 at TCS.',
   where: 'Kuala Lumpur, at RHB Banking Group. Open to relocation and remote, one month notice.',
   location: 'Kuala Lumpur',
   timezone: 'UTC+8',
