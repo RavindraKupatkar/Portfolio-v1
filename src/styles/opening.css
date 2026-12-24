@@ -1,0 +1,21 @@
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--color-dusk);
+  color: var(--color-cream);
+}
+.copy { padding: 64px 24px 76px max(22px, calc((100vw - 1140px) / 2)); }
+.hero h1 { font-size: clamp(54px, min(9.2vw, 16.5vh), 132px); line-height: 0.98; letter-spacing: -0.015em; }
+.hero .ln { display: block; width: max-content; }
+.role { margin-top: 14px; font-size: clamp(20px, 2.2vw, 28px); font-weight: 700; line-height: 1.25; color: #ffc46b; }
+.say { margin-top: 8px; max-width: 34em; font-size: clamp(16px, 1.35vw, 19px); }
+.where { margin-top: 6px; max-width: 42em; font-size: 15px; color: #e9d9c2; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.btn { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border: 2px solid var(--color-cream); border-radius: 12px; background: rgb(20 14 12 / 0.55); color: var(--color-cream); font-weight: 700; text-shadow: none; }
+.btn.go { background: var(--color-gold); border-color: var(--color-gold); color: #1d1210; }

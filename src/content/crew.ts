@@ -33,3 +33,11 @@ export const CREW: { id: CrewId; team: Team; name: string; job: string }[] = [
   { id: 'cost', team: 'watcher', name: 'Cost counter', job: 'Compared a small and a large model over 684 chats, on quality and cost.' },
   { id: 'rav', team: 'ravindra', name: 'Ravindra', job: 'AI Engineer. Leads a team of 3 engineers and gives the final nod.' },
 ]
+
+export const TEAM_NAMES: Record<Team, string> = {
+  builder: 'Builders',
+  tester: 'Testers',
+  troublemaker: 'Troublemakers',
+  watcher: 'Watchers',
+  ravindra: 'Ravindra',
+}

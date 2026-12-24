@@ -37,14 +37,14 @@ export function jsonLd(): string {
       addressCountry: 'MY',
     },
     sameAs: [LINKS.linkedin, LINKS.github],
-    knowsAbout: SKILLS.flatMap((group) => group.items).slice(0, 30),
+    knowsAbout: SKILLS.flatMap((group) => group.skills.map((skill) => skill.name)).slice(0, 30),
   }
 
   const profilePage = {
     '@type': 'ProfilePage',
     '@id': `${SITE.url}/#page`,
     url: SITE.url,
-    name: `${SITE.name} — ${SITE.role}`,
+    name: `${SITE.name}, ${SITE.role}`,
     mainEntity: { '@id': `${SITE.url}/#person` },
   }
 
@@ -57,7 +57,7 @@ export function jsonLd(): string {
       item: {
         '@type': 'CreativeWork',
         name: project.title,
-        description: project.problem,
+        description: project.summary,
         author: { '@id': `${SITE.url}/#person` },
       },
     })),

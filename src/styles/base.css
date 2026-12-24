@@ -1,184 +1,77 @@
-/**
- * Base layer — global element defaults and the handful of custom classes that
- * cannot be expressed as utilities.
- */
-
 @layer base {
-  /* Tailwind v4's Preflight sets `button { cursor: default }`, which silently
-     removes the pointer from every button on the site. Restore it. */
-  button:not(:disabled),
-  [role='button']:not(:disabled) {
-    cursor: pointer;
-  }
-
-  /* Replaces the old `* { font-family: ... }` universal selector.
-     Inheritance does the work, and <pre>/<code> keep their own family. */
   :root {
     font-family: var(--font-sans);
-    color-scheme: dark;
-    /* Anchors must not land underneath the sticky header */
-    scroll-padding-block-start: calc(var(--header-h) + var(--spacing-s));
-  }
-
-  html {
-    scroll-behavior: smooth;
+    color-scheme: light;
+    scroll-padding-top: 56px;
     -webkit-text-size-adjust: 100%;
   }
-
-  body {
-    margin: 0;
-    background: var(--color-ink);
-    color: var(--color-fg);
-    /* Nothing may ever scroll the page sideways, at any width. */
-    overflow-x: clip;
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
   }
-
-  /* Headings inherit the fluid scale via utilities; kill UA sizing/margins. */
-  h1,
-  h2,
-  h3,
-  h4 {
-    font-size: inherit;
-    font-weight: inherit;
-    margin: 0;
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-size: 17px;
+    line-height: 1.55;
+    overflow-x: clip;
+  }
+  h1, h2, h3 {
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
     text-wrap: balance;
   }
-
-  p {
-    margin: 0;
-    text-wrap: pretty;
+  h2 {
+    font-size: clamp(1.7rem, 3.6vw, 2.6rem);
+    max-width: 22ch;
   }
-
-  ::selection {
-    background: var(--color-cream);
-    color: var(--color-ink);
-  }
-
+  button:not(:disabled) { cursor: pointer; }
   :focus-visible {
-    outline: 2px solid var(--color-cream);
+    outline: 3px solid #d97b16;
     outline-offset: 3px;
-    border-radius: 4px;
-  }
-
-  /* Media never overflows its box, at any container size. */
-  img,
-  video,
-  svg {
-    max-inline-size: 100%;
-    block-size: auto;
   }
 }
 
-/* ==========================================================================
-   HERO — the video's supporting CSS.
-   These three classes are preserved verbatim from the original stylesheet;
-   they are part of the protected landing-page background treatment.
-   ========================================================================== */
+.wrap { max-width: 1120px; margin-inline: auto; padding-inline: 20px; }
+.band { padding-block: clamp(48px, 8vw, 96px); }
+.paper { background: var(--color-paper); }
+.grey { background: var(--color-grey); }
+.night { background: var(--color-night); color: var(--color-cream); }
 
-/* SVG fractal-noise film grain over the hero video */
-.noise-overlay {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+.skip-link { position: absolute; left: 12px; top: -100px; z-index: 30; padding: 8px 16px; border-radius: 8px; background: var(--color-gold); color: var(--color-ink); }
+.skip-link:focus { top: 12px; }
+
+.site-head {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  min-height: 56px;
+  padding: 6px max(16px, calc((100vw - 1140px) / 2 + 22px));
+  color: var(--color-cream);
+  text-shadow: 0 1px 10px var(--color-dusk);
+}
+.site-head.on { position: fixed; }
+.site-head.solid { background: var(--color-night); text-shadow: none; }
+.site-head ul { display: flex; flex-wrap: wrap; gap: 0 22px; }
+.site-head a { display: inline-block; padding-block: 8px; font-size: 15px; }
+.site-head a:hover { text-decoration: underline; }
+.site-head .brand { font-weight: 800; }
+.menu-btn, .menu > button { min-height: 40px; padding: 0 16px; border: 1px solid; border-radius: 9px; font-weight: 700; font-size: 14px; }
+.menu-btn { display: none; background: rgb(10 16 28 / 0.6); }
+.menu { margin: 0 0 0 auto; width: min(20rem, 85vw); height: 100%; max-height: 100%; padding: 16px 20px; border: 0; background: var(--color-night); color: var(--color-cream); text-shadow: none; }
+.menu::backdrop { background: rgb(10 16 28 / 0.6); }
+.menu > button { display: block; margin-left: auto; }
+.menu ul { flex-direction: column; margin-top: 16px; }
+.menu nav a { display: block; padding-block: 12px; font-size: 20px; }
+@media (max-width: 640px) {
+  .site-head.on .menu-btn { display: block; }
+  .site-head.on > nav { display: none; }
 }
 
-/* Finer grain used as a section wash */
-.bg-noise {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n2'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n2)'/%3E%3C/svg%3E");
-}
-
-/* Fallback gradient sits behind the hero video so a dead CDN never shows black */
-.hero-fallback {
-  background:
-    radial-gradient(120% 80% at 70% 20%, #241f18 0%, transparent 60%),
-    radial-gradient(90% 70% at 20% 80%, #1a1713 0%, transparent 55%), #000;
-}
-
-/* ==========================================================================
-   Mobile nav drawer — native popover.
-   Escape, light-dismiss, top-layer stacking and focus return come from the
-   platform, so there is no React state machine and no focus-trap code.
-   ========================================================================== */
-.nav-drawer {
-  position: fixed;
-  inset-block-start: 0;
-  inset-inline-end: 0;
-  inline-size: min(20rem, 82vw);
-  block-size: 100dvh;
-  margin: 0;
-  padding: 0;
-  border: none;
-  border-inline-start: 1px solid var(--color-line);
-  background: var(--color-surface-1);
-  color: var(--color-fg);
-  overflow: hidden auto;
-
-  translate: 100% 0;
-  transition:
-    translate 320ms var(--ease-out-expo),
-    display 320ms allow-discrete,
-    overlay 320ms allow-discrete;
-}
-
-.nav-drawer:popover-open {
-  translate: 0 0;
-}
-
-@starting-style {
-  .nav-drawer:popover-open {
-    translate: 100% 0;
-  }
-}
-
-.nav-drawer::backdrop {
-  background: color-mix(in oklab, var(--color-ink) 65%, transparent);
-  backdrop-filter: blur(2px);
-  opacity: 0;
-  transition:
-    opacity 320ms var(--ease-out-expo),
-    display 320ms allow-discrete,
-    overlay 320ms allow-discrete;
-}
-
-.nav-drawer:popover-open::backdrop {
-  opacity: 1;
-}
-
-@starting-style {
-  .nav-drawer:popover-open::backdrop {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nav-drawer,
-  .nav-drawer::backdrop {
-    transition: none;
-  }
-}
-
-/**
- * Hero shell height.
- *
- * The video is `absolute inset-0 h-full w-full`, so its parent must keep a
- * RESOLVED height — `min-height` alone breaks percentage resolution on the
- * child and the video would collapse.
- *
- * svh, not dvh, deliberately: dvh re-resolves as the mobile toolbar collapses,
- * which resizes the hero card and therefore the video's compositing surface on
- * every scroll gesture — layout thrash plus GPU re-raster against a 60fps
- * target. svh costs a small gap when the toolbar hides; dvh costs frames.
- * lvh would clip, which is the original 100vh bug being fixed here.
- */
-.hero-shell {
-  block-size: 100svh;
-  min-block-size: 34rem;
-}
-
-/* Short landscape phones: fit one screen. The height must stay definite or the
-   card's `h-full` collapses to 0; the floor keeps the content from being clipped. */
-@media (orientation: landscape) and (height <= 30rem) {
-  .hero-shell {
-    min-block-size: 22rem;
-  }
-}
+.site-foot { padding-block: 24px; border-top: 1px solid rgb(255 243 223 / 0.2); font-size: 14px; }
+.site-foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
