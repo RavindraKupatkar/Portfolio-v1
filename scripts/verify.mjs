@@ -132,7 +132,9 @@ const ratio = ([r, g, b, a], bg) => {
 /*
   Photographs the page with its letters and without them. The pixels that differ are the letters, so
   what is measured is what lies under them. Text with a shadow is read the way the eye reads it (WCAG
-  counts a halo): against the pixels 2px around each letter.
+  counts a halo): against the pixels 2px around each letter. The worst 2% are dropped, counted over
+  all the letter pixels of one piece of text.
+  Not measured: tooltips, the menu, the solid header and the moving film.
 */
 async function contrast(page) {
   await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)))
@@ -159,7 +161,6 @@ async function contrast(page) {
           const source = halo ? inked.data : data
           for (const i of under) ratios.push(ratio(colour, [source[i], source[i + 1], source[i + 2]]))
         }
-    // the worst 2% are single edge pixels
     const worst = ratios.sort((a, b) => a - b)[Math.floor(ratios.length * 0.02)]
     if (worst === undefined) low.push(`"${text}" cannot be seen at all`)
     else if (worst < need) low.push(`"${text}" ${worst.toFixed(2)}:1, needs ${need}`)
@@ -203,6 +204,7 @@ task('Opening: Pause and Play', async ({ open, ok }) => {
   const page = await open()
   await started(page)
   await page.waitForTimeout(1200)
+  ok((await state(page)).opening, 'the opening is still running')
   await page.click('.pause')
   const a = await frames(page)
   await page.waitForTimeout(500) // nothing must happen, so there is no event to wait for
@@ -221,6 +223,7 @@ task('Opening: "See the work" pressed while it plays', async ({ open, ok }) => {
   const page = await open({ width: 390, height: 844 })
   await started(page)
   await page.waitForTimeout(1200)
+  ok((await state(page)).opening, 'the opening is still running')
   await page.click('.actions .btn.go')
   ok(finished(await state(page)), 'the opening ends')
   await page.waitForFunction(() => Math.abs(one('#map').getBoundingClientRect().top - 56) < 4)
@@ -256,6 +259,7 @@ task('Opening: phone turned sideways', async ({ open, ok }) => {
   const page = await open({ width: 390, height: 844 })
   await started(page)
   await page.waitForTimeout(1500)
+  ok((await state(page)).opening, 'the opening is still running')
   await page.setViewportSize({ width: 844, height: 390 })
   await ended(page, 2000)
   const s = await state(page)
@@ -283,7 +287,8 @@ task('Opening: a #section link', async ({ open, ok }) => {
 task('Opening: reduced motion', async ({ open, ok }) => {
   const film = []
   let page = await open({ motion: 'reduce', before: (p) => p.on('request', (r) => r.url().endsWith('.mp4') && film.push(r.url())) })
-  await page.waitForSelector('.pause', { state: 'attached' })
+  await page.waitForSelector('.site-head.on') // React's effects have run, the opening's among them
+  // the film would start from the observer's first report, which leaves nothing to wait for when it does nothing
   await page.waitForTimeout(800)
   const s = await state(page)
   ok(finished(s) && !s.actors && !s.skip && !s.replay && !s.pause && !film.length, 'from the start: finished page, no controls, no film')
@@ -432,7 +437,8 @@ task('RHB demo: switching customer during a run', async ({ open, ok }) => {
   const status = await page.locator('#rhb [role=status]').textContent()
   await page.waitForTimeout(1500) // three steps of the cancelled run
   const now = await chat()
-  ok(!old.filter((line) => line.length > 20).some((line) => now.includes(line)), 'no line of the old chat is left')
+  const long = old.filter((line) => line.length > 20)
+  ok(long.length && !long.some((line) => now.includes(line)), 'no line of the old chat is left')
   ok((await gateClass(page)) === 'wait' && (await page.locator('#rhb [role=status]').textContent()) === status, 'the old run does not move on')
   await runChat(page)
   await page.waitForSelector('#rhb .mark:not(.off)')
@@ -574,6 +580,16 @@ for (const [width, height] of [[390, 844], [844, 390], [1440, 900]])
       return { bad: [...bad].slice(0, 6), count: checked.size }
     })
     ok(!blocked.bad.length, `${blocked.count} controls clear of anything on top of them`, blocked.bad.join(', '))
+    const header = await page.evaluate(() => {
+      scrollTo(0, 0)
+      const shown = all('.site-head a, .site-head button').filter((e) => !e.closest('dialog') && e.checkVisibility({ visibilityProperty: true }))
+      const bad = shown.filter((e) => {
+        const r = e.getBoundingClientRect()
+        return !e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+      })
+      return { count: shown.length, bad: bad.map((e) => e.textContent.trim()) }
+    })
+    ok(header.count && !header.bad.length, `${header.count} header controls not covered`, header.bad.join(', '))
   })
 
 for (const [width, height] of [[390, 844], [1440, 900]])
@@ -581,6 +597,10 @@ for (const [width, height] of [[390, 844], [1440, 900]])
     const page = await open({ width, height, init: seen })
     await page.waitForSelector('.replay:visible')
     await page.addStyleTag({ content: 'html { scroll-behavior: auto !important }' })
+    // every visible control has to be a stop; a radio group is one
+    const expected = await page.evaluate(() => new Set(all('a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])')
+      .filter((e) => !e.disabled && e.checkVisibility({ visibilityProperty: true }))
+      .map((e) => (e.type === 'radio' ? e.name : e))).size)
     const bad = []
     let stops = 0
     while (stops < 200) {
@@ -602,7 +622,7 @@ for (const [width, height] of [[390, 844], [1440, 900]])
       stops++
       if (r) bad.push(r)
     }
-    ok(stops > 20 && !bad.length, `focus visible across ${stops} tab stops`, bad.slice(0, 6).join(', '))
+    ok(stops === expected && !bad.length, `focus visible across ${stops} of ${expected} tab stops`, bad.slice(0, 6).join(', '))
   })
 
 task('Headings are stated once, with real spaces', async ({ open, ok }) => {
@@ -638,7 +658,7 @@ for (const [width, height] of [[390, 844], [1440, 900]])
         location.hash = href
         const top = Math.round(target.getBoundingClientRect().top)
         const atEnd = scrollY >= document.documentElement.scrollHeight - innerHeight - 1
-        return Math.abs(top - 56) <= 2 || scrollY === 0 || (atEnd && top >= 54) ? '' : `lands ${top}px from the top`
+        return Math.abs(top - 56) <= 2 || (href === '#top' && scrollY === 0) || (atEnd && top >= 54) ? '' : `lands ${top}px from the top`
       }, href)
       if (r) bad.push(`${href} ${r}`)
     }
@@ -648,9 +668,10 @@ for (const [width, height] of [[390, 844], [1440, 900]])
 task('External links answer', async ({ open, ok, warn }) => {
   const page = await open({ motion: 'reduce' })
   const urls = await page.evaluate(() => [...new Set(all('a[href^="http"]').map((a) => a.href))])
-  for (const url of urls) {
-    // LinkedIn answers 999 to anything that is not a browser session
-    if (/(^|\.)linkedin\.com$/.test(new URL(url).hostname)) continue
+  // LinkedIn answers 999 to anything that is not a browser session
+  const countable = urls.filter((url) => !/(^|\.)linkedin\.com$/.test(new URL(url).hostname))
+  if (!countable.length) ok(false, 'no external link to check')
+  for (const url of countable) {
     const get = () => page.request.get(url, { timeout: 8000 }).catch((e) => e)
     let res = await get()
     if (res instanceof Error) res = await get()
@@ -788,10 +809,9 @@ async function run({ name, fn, engine }) {
     console.log(`\n${name}\n${lines.join('\n')}`)
     return
   }
-  const before = passed + failed
   try {
     await fn({ open, ok, warn })
-    if (passed + failed === before) ok(false, 'the task checked nothing')
+    if (!lines.length) ok(false, 'the task checked nothing')
   } catch (error) {
     ok(false, 'stopped', error.message.split('\n').slice(0, 2).join(' '))
   }
