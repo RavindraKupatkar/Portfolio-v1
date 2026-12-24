@@ -514,7 +514,8 @@ export function startOpening(hero: HTMLElement): () => void {
     if (!video.getAttribute('src')) {
       video.muted = true
       video.src = FILM
-      video.addEventListener('playing', () => video.classList.add('on'), { signal }) // every time: Replay and reduced motion remove it
+      // every time, as Replay and reduced motion remove .on; the event can arrive after motion was switched off
+      video.addEventListener('playing', () => video.classList.toggle('on', mayMove()), { signal })
     }
     if (!paused && !off && !document.hidden) video.play().catch(() => {})
   }
@@ -617,6 +618,8 @@ export function startOpening(hero: HTMLElement): () => void {
   })
   on(q('.btn.go'), 'click', cutShort)
   on(window, 'hashchange', cutShort)
+  // smooth scrolling only once the visitor acts, see base.css
+  for (const type of ['pointerdown', 'keydown']) on(window, type, () => root.classList.add('smooth'))
   on(window, 'keydown', (e) => {
     if ((e as KeyboardEvent).key === 'Escape') cutShort()
   })

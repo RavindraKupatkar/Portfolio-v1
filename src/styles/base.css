@@ -7,7 +7,7 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     /* not on load: a smooth jump to #section starts at the top, so the hero counts as seen and its film downloads */
-    html:focus-within { scroll-behavior: smooth; }
+    html.smooth { scroll-behavior: smooth; }
   }
   body {
     background: var(--color-paper);
