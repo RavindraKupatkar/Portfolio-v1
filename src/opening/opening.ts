@@ -514,7 +514,7 @@ export function startOpening(hero: HTMLElement): () => void {
     if (!video.getAttribute('src')) {
       video.muted = true
       video.src = FILM
-      video.addEventListener('playing', () => video.classList.add('on'), { once: true, signal })
+      video.addEventListener('playing', () => video.classList.add('on'), { signal }) // every time: Replay and reduced motion remove it
     }
     if (!paused && !off && !document.hidden) video.play().catch(() => {})
   }
@@ -538,7 +538,10 @@ export function startOpening(hero: HTMLElement): () => void {
     skipB.hidden = true
     replayB.hidden = pauseB.hidden = !mayMove()
     if (hadFocus) replayB.focus({ preventScroll: true })
-    if (!off) startFilm()
+    if (!mayMove()) {
+      video.pause()
+      video.classList.remove('on')
+    } else if (!off) startFilm()
   }
 
   function tick(now: number) {
@@ -586,8 +589,13 @@ export function startOpening(hero: HTMLElement): () => void {
       // storage blocked: the opening simply plays again next time
     }
     T = 0
-    scene = build()
-    scene(0)
+    try {
+      scene = build()
+      scene(0)
+    } catch (error) {
+      console.error(error)
+      return finish() // never leave the name outlined and the crew hidden
+    }
     run()
   }
 
@@ -601,7 +609,7 @@ export function startOpening(hero: HTMLElement): () => void {
   })
   on(replayB, 'click', () => {
     play()
-    skipB.focus({ preventScroll: true })
+    ;(scene ? skipB : replayB).focus({ preventScroll: true })
   })
   on(pauseB, 'click', () => {
     setPaused(!paused)
@@ -627,7 +635,7 @@ export function startOpening(hero: HTMLElement): () => void {
   })
   io.observe(hero)
 
-  if (mayMove() && root.classList.contains('opening')) {
+  if (mayMove() && root.classList.contains('opening') && !location.hash) {
     waiting = true
     skipB.hidden = false
     Promise.race([document.fonts.load('800 80px Almarai'), new Promise((r) => setTimeout(r, 600))]).then(() => {
