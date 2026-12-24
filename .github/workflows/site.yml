@@ -1,0 +1,59 @@
+name: site
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Test, and fail if no test ran
+        shell: bash
+        run: |
+          npm test | tee test.log
+          grep -E '^(#|ℹ) tests [1-9]' test.log
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Verify against the preview server
+        env:
+          A11Y_URL: http://localhost:4173
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          curl --silent --fail --max-time 5 --output /dev/null --retry 30 --retry-delay 1 --retry-connrefused "$A11Y_URL"
+          npm run verify
+
+  publish:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: { group: publish, cancel-in-progress: false }
+    env:
+      HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - if: env.HAS_KEY != 'true'
+        run: echo "Publishing is not set up yet"
+      - if: env.HAS_KEY == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: env.HAS_KEY == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - if: env.HAS_KEY == 'true'
+        run: npm ci && npm run build
+      - if: env.HAS_KEY == 'true'
+        uses: FirebaseExtended/action-hosting-deploy@29553fc0f0df023a63adbadd02d89f8e4011932a # v0.12.0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ravindra-portfolio-v1
+          channelId: live
+          firebaseToolsVersion: '15'

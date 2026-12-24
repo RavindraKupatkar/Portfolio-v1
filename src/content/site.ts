@@ -1,28 +1,23 @@
 import type { NavItem } from '../types/content'
 
-/**
- * The hero background video.
- *
- * This is the ONLY place the URL appears. sections/HeroMedia.tsx is the only
- * file that reads it, so swapping to a self-hosted asset later is a one-line
- * change with no other code movement.
- */
-export const HERO_VIDEO =
-  'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260405_170732_8a9ccda6-5cff-4628-b164-059c500a2b41.mp4'
-
 export const SITE = {
   name: 'Ravindra Kupatkar',
-  /** Rendered as the hero H1, one word per line. */
+  /** Rendered as the H1, one word per line. */
   nameLines: ['Ravindra', 'Kupatkar'],
-  firstName: 'Ravindra',
-  role: 'Agentic AI Engineer',
-  tagline: 'Multi-agent systems, evaluation, guardrails',
-  location: 'Kuala Lumpur, Malaysia',
-  timezone: 'UTC+8',
+  role: 'AI Engineer',
   url: 'https://ravindra-portfolio-v1.web.app',
-  intro: 'Built it. Broke it. Now I decide if it ships.',
-  availability: 'Open to senior & lead roles',
-  availabilityDetail: 'Open to relocation and remote. Kuala Lumpur based, one month notice.',
+  say: 'I build AI agents, and the tests that catch their mistakes before those reach anyone.',
+  where: 'Kuala Lumpur, at RHB Banking Group. Open to relocation and remote, one month notice.',
+  location: 'Kuala Lumpur',
+  timezone: 'UTC+8',
+  notice: 'One month notice',
+  /** Four words on the first screen, each linking to what proves it in the RHB study. */
+  proofs: [
+    { word: 'Precision', proof: 'No safety-rule breach in 51 full test rounds.', href: '#rhb-pass' },
+    { word: 'Judgement', proof: 'Compared 684 chats. The bigger model added nothing, so the small one stayed.', href: '#rhb-684' },
+    { word: 'Ownership', proof: 'Built the test harness. Pass rate from 82% to 96% or higher in three weeks.', href: '#rhb-pass' },
+    { word: 'Leadership', proof: 'Lead a team of 3 engineers at RHB.', href: '#rhb-team' },
+  ],
 } as const
 
 export const LINKS = {
@@ -32,21 +27,8 @@ export const LINKS = {
   resume: '/Ravindra_Kupatkar_Agentic_AI_Engineer.pdf',
 } as const
 
-/**
- * Portrait. Sources are derived from public/pic.jpeg by `npm run portrait`,
- * which crops square biased upward and emits AVIF/WebP/JPEG at 2x render size
- * (144 kB original -> 33 kB AVIF).
- *
- * About falls back to a type-only layout if this is null.
- */
-export const PORTRAIT: {
-  avif: string
-  webp: string
-  jpg: string
-  width: number
-  height: number
-  alt: string
-} | null = {
+/** Square crops of scripts/portrait-source.jpeg, made by `npm run portrait`. */
+export const PORTRAIT = {
   avif: '/portrait.avif',
   webp: '/portrait.webp',
   jpg: '/portrait.jpg',
@@ -56,9 +38,9 @@ export const PORTRAIT: {
 }
 
 export const NAV: NavItem[] = [
-  { label: 'About', href: '#about' },
-  { label: 'Projects', href: '#projects' },
-  { label: 'Experience', href: '#experience' },
+  { label: 'RHB study', href: '#rhb' },
+  { label: 'Work', href: '#work' },
+  { label: 'Experience', href: '#where' },
   { label: 'Skills', href: '#skills' },
   { label: 'Contact', href: '#contact' },
 ]

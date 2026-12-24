@@ -1,0 +1,59 @@
+/* The agent taken apart. Phone: one row per layer. From 760px: an exploded stack with labels on alternate sides. */
+/* :where keeps every rule at its own specificity, the scope adds none */
+:where(#map) {
+  .map-lede { margin-top: 10px; max-width: 40em; color: var(--color-soft); }
+
+  .layers { margin-top: 28px; }
+  .layers li { position: relative; display: grid; grid-template-columns: var(--art) minmax(0, 1fr); gap: 12px; --art: 128px; --line: var(--color-ink); padding-bottom: 14px; }
+  .layers li.check { --line: var(--color-check); }
+  .layers li + li::before { content: ''; position: absolute; left: calc(var(--art) / 2); top: -14px; height: 52px; border-left: 2px dashed var(--color-line); }
+  .art { position: relative; min-height: 104px; }
+  .plate { position: absolute; left: 0; top: 38px; width: 100%; overflow: visible; fill: none; stroke: var(--color-ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .plate .top, .plate .face { fill: var(--color-paper); }
+  .plate .side { fill: #dbe4ec; }
+  .plate .thick { stroke-width: 3.5; }
+  .check .plate { stroke: var(--color-check); }
+  .check .plate .top { fill: #e0f2ef; }
+  .check .plate .side { fill: #a9d8d1; }
+  /* the shadow outlines the cream parts of a drawing, which vanish on white */
+  .on-layer { position: absolute; left: 0; top: 10px; z-index: 8; width: 56px; height: 56px; overflow: visible; filter: drop-shadow(0 0 1px #2b1730); }
+
+  .label { position: relative; z-index: 9; min-width: 0; padding-top: 12px; font-size: 15px; line-height: 1.4; }
+  .label h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding-bottom: 4px; border-bottom: 2px solid var(--line); font-size: 1.15rem; }
+  .check h3 { color: var(--color-check); }
+  .tag { padding: 0 6px; border: 1.5px solid currentcolor; border-radius: 5px; font-size: 12px; letter-spacing: normal; }
+  .label p { margin-top: 4px; }
+  .label .who { font-weight: 700; color: var(--color-soft); }
+  .label a { display: inline-block; padding-block: 3px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+  @media (min-width: 760px) {
+    .layers { padding-bottom: 70px; }
+    .layers li { grid-template-columns: minmax(0, 1fr) 340px minmax(0, 1fr); gap: 0; height: 118px; padding: 0; }
+    .layers li + li::before { content: none; }
+    .art { grid-area: 1 / 2; }
+    .plate { left: 30px; top: 12px; width: 280px; }
+    /* feet on the side corner of the layer, on the side of its label */
+    .on-layer { left: 1px; top: 0; width: 76px; height: 76px; }
+    .layers li:nth-child(even) .on-layer { left: 277px; }
+    /* the label's underline runs to that corner */
+    .label { grid-area: 1 / 1; align-self: start; padding-top: 42px; margin-right: -32px; }
+    .label > * { margin-right: 44px; }
+    .label h3 { margin-right: 0; padding-right: 44px; }
+    .layers li:nth-child(even) .label { grid-area: 1 / 3; margin: 0 0 0 -32px; }
+    .layers li:nth-child(even) .label > * { margin: 4px 0 0 84px; }
+    .layers li:nth-child(even) .label h3 { margin: 0; padding: 0 0 4px 84px; }
+    .layers li:nth-child(even) .label a { margin-top: 0; }
+  }
+
+  .crew-all { margin-top: 32px; }
+  .crew-all summary { width: max-content; min-height: 48px; padding: 10px 22px; border: 2px solid var(--color-ink); border-radius: 12px; font-weight: 700; cursor: pointer; }
+  .crew-lede { margin-top: 20px; color: var(--color-soft); }
+  .team { margin-top: 28px; }
+  .team h3 { padding-bottom: 4px; margin-bottom: 12px; border-bottom: 3px solid; border-color: inherit; font-size: 18px; }
+  .team ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; }
+  /* dark cards: the drawings have cream parts */
+  .team li { display: flex; align-items: center; gap: 10px; min-height: 92px; padding: 8px 10px 8px 6px; border-radius: 12px; background: #261d22; color: #e9d9c2; font-size: 14px; line-height: 1.4; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .team li svg { flex: none; }
+  .team li b { display: block; color: var(--color-cream); font-size: 15px; }
+  @media print { .crew-all::details-content { content-visibility: visible; } }
+}

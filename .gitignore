@@ -3,14 +3,13 @@ node_modules/
 
 # Build output
 dist/
-dist-ssg/
+dist-ssr/
 .vite/
 
 # TypeScript incremental build info
 *.tsbuildinfo
 
 # Deploy
-.vercel/
 .firebase/
 firebase-debug.log
 firebase-debug.*.log
@@ -27,6 +26,5 @@ yarn-error.log*
 pnpm-debug.log*
 
 # Env
-.env
-.env.local
-.env.*.local
+.env*
+!.env.example

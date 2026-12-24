@@ -1,9 +1,9 @@
 /**
  * Derives web-optimised portrait assets from the source photo.
  *
- * The original is 960x1280 / 144 kB but renders at roughly 200 CSS px, so
+ * The original is 960x1280 / 144 kB but is shown at most 280 CSS px wide, so
  * shipping it as-is would waste most of its bytes. This emits a square crop at
- * 2x display size in AVIF and WebP, plus a JPEG fallback.
+ * about 1.7x that size in AVIF and WebP, plus a JPEG fallback.
  *
  * The crop is biased upward (`position: north`) because a centre crop on a
  * standing portrait cuts through the chin.
@@ -18,16 +18,16 @@ import sharp from 'sharp'
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '..')
 
-const SOURCE = resolve(root, 'public/pic.jpeg')
-const SIZE = 480 // 2x the ~240px maximum render size
+const SOURCE = resolve(root, 'scripts/portrait-source.jpeg')
+const SIZE = 480 // about 1.7x the 280px maximum render width
 
 /**
  * Explicit crop window into the 960x1280 source, in source pixels.
  *
  * A generic `position: north` cover-crop keeps far too much of the ceiling
  * decor and leaves the face occupying maybe a third of the frame — fine for a
- * banner, wrong for a ~150px circular avatar where the face needs to read at a
- * glance. These bounds frame head and shoulders.
+ * banner, wrong for a portrait at most 280px wide (a rounded rectangle) where
+ * the face needs to read at a glance. These bounds frame head and shoulders.
  *
  * If the source photo is ever swapped, re-check these numbers.
  */
@@ -52,4 +52,4 @@ for (const [name, pipeline] of outputs) {
   console.log(`✔ portrait: public/${name} — ${(buf.length / 1024).toFixed(0)} kB`)
 }
 
-console.log(`  (source pic.jpeg was ${(input.length / 1024).toFixed(0)} kB at 960x1280)`)
+console.log(`  (source portrait-source.jpeg was ${(input.length / 1024).toFixed(0)} kB at 960x1280)`)

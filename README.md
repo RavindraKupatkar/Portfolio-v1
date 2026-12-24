@@ -1,97 +1,59 @@
-# Ravindra Kupatkar — Portfolio
+# Ravindra Kupatkar, portfolio
 
-Cinematic dark portfolio. React 19 + Vite 8 + TypeScript + Tailwind v4.
-No animation library: every reveal is CSS.
+One page about an AI engineer's work: an opening in which a cartoon crew builds the page, an agent taken apart, two case studies, six more projects, experience, skills and contact. React, Vite, TypeScript and Tailwind, prerendered to static HTML and served by Firebase Hosting.
 
 ## Run
 
+Node 22.18 or newer.
+
 ```bash
 npm install
-npm run dev      # http://localhost:5173
-npm run build    # typecheck -> client -> SSR -> prerender -> dist/
-npm run preview  # serve dist/
+npm run dev       # http://localhost:5173
+npm run build     # typecheck, client build, server build, prerender into dist/
+npm run preview   # serve dist/
 ```
 
-`npm run build` runs five steps in order: `verify:hero`, `tsc -b`, the client
-build, an SSR build, and `prerender`, which injects real HTML into
-`dist/index.html`.
+The `verify`, `og` and `icons` scripts need the Playwright browsers: run `npx playwright install` once.
 
 | Script | Does |
 |---|---|
-| `npm run og` | Regenerates `public/og.png` (run after changing name/role/metrics) |
-| `npm run verify:hero` | Asserts the protected hero video block is unmodified |
+| `npm test` | Tests for the content, the crew drawings and the RHB demo |
+| `npm run verify` | Browser checks against a running preview |
+| `npm run og` | Redraws `public/og.png`, the share card |
+| `npm run icons` | Redraws the PNG app icons |
+| `npm run portrait` | Recrops the portrait from `scripts/portrait-source.jpeg` |
+| `npm run deploy:firebase` | Builds and publishes |
 
-## Where to edit things
+## Where to edit
 
-| What | File |
+| What | Where |
 |---|---|
-| Name, role, links, hero video URL, portrait | `src/content/site.ts` |
-| Projects (copy, metrics, repo/demo links) | `src/content/projects.ts` |
-| Experience · Skills · Impact strip · Notes | `src/content/{experience,skills,metrics,notes}.ts` |
-| Project schematics | `src/content/diagrams.ts` |
-| **All colours, type sizes, spacing** | `src/styles/tokens.css` |
-| Animation | `src/styles/motion.css` |
-| Sections | `src/sections/` |
+| Name, role, first-screen lines, links, navigation | `src/content/site.ts` |
+| Projects, experience, skills, crew, demo customers | `src/content/` |
+| Headings, captions, RHB figures, CortexIQ waits, drawings, timeline bars | `src/sections/` |
+| Colours and font | `src/styles/tokens.css` (design notes in `design-system/MASTER.md`) |
+| Character drawings | `src/crew/figure.ts` |
 
-### The token rule
+Some things are copies and do not follow by themselves:
 
-`src/styles/tokens.css` is the only file that may contain a raw colour or size.
-Everything else references it. Three greps enforce that — keep them at zero:
+- The name, role and description line are also in `index.html` and `public/site.webmanifest`, and the name in `public/404.html`. The structured data has its own description in `src/entry-server.tsx`.
+- `public/og.png` is a picture: run `npm run og` after changing the name, role, description line, the crew drawings or `public/media/still.jpg`.
+- The timeline bars in `src/sections/Where.tsx` repeat the dates in `projects.ts`.
+- `public/404.html` stands alone, with its own colours and a pasted crew drawing.
+- The icons and `favicon.svg` carry their own two colours.
 
-```bash
-grep -rnE "#[0-9A-Fa-f]{3,8}|rgba?\(" src --include=*.tsx   # 0
-grep -rn  "style={{" src --include=*.tsx                     # only --i / --n
-```
+## Adding a claim
 
-Text-colour alphas in that file are set by measured contrast ratio, not by eye.
-All body text clears WCAG AA (4.5:1) against both `#000` and the `#212121` card
-surface. Don't lower them without re-measuring.
+A fact, number or date goes on the page only if it is in the CV (`public/`) or the owner has confirmed it. No phone number, no client product names, no private details. The demo chats are made up and must stay labelled as such.
 
-## Adding a project
+## How the opening works
 
-Append to `PROJECTS` in `src/content/projects.ts` and add a matching spec to
-`DIAGRAMS` in `src/content/diagrams.ts`. No component changes are needed — that
-is the design constraint the diagram rewrite was built to satisfy.
-
-Client work carries `confidential: true`, which renders "Client engagement —
-architecture shown, no public code". Independent work uses `links: { repo, demo,
-writeup }`; absent keys simply don't render.
-
-## Sections that hide themselves
-
-`Notes` renders nothing while `NOTES` is empty, and the About portrait only
-appears once `PORTRAIT` is set in `src/content/site.ts`. Both can ship empty
-without looking unfinished.
-
-## The hero video
-
-`HERO_VIDEO` in `src/content/site.ts` points at a third-party CDN that isn't
-yours, and the asset is **15.3 MB** — roughly five times a normal whole-page
-budget. The page is built to route around it: it is never preloaded, and it
-pauses off-screen, on a hidden tab, under `prefers-reduced-motion`, and under
-`Save-Data`. A `.hero-fallback` gradient sits behind it so a dead URL degrades
-to a warm dark wash rather than a black box.
-
-The markup is **protected**: `src/sections/HeroMedia.tsx` holds it inside a
-fenced block, and `npm run verify:hero` fails the build if a single character
-changes. (Tailwind's own v4 codemod silently rewrote a class in there once;
-this is why the check exists.)
-
-If you ever re-encode it — 1080p AV1, audio stripped, trimmed to ~8s lands
-around 1.5–2.5 MB — put it in `public/` and set `HERO_VIDEO = '/your-video.mp4'`.
-That is the only line that changes.
+- `public/boot.js` runs in the head and marks the page for the opening before the first paint. It does not on a repeat visit in the same session, on a link to a section, in a hidden tab or with reduced motion.
+- `src/opening/opening.ts`, started by `src/sections/Opening.tsx`, plays the timeline over the prerendered page and then the cloud film.
+- Without JavaScript, or if the main script is late, the visitor sees the finished page.
 
 ## Deploy
 
-`vercel.json` is configured (immutable asset caching, CSP allowing the video
-CDN). Push to GitHub and import in Vercel, or:
+`firebase.json` holds caching and the security headers. `.github/workflows/site.yml` checks every push and pull request, and publishes pushes to `main` when the `FIREBASE_SERVICE_ACCOUNT` repository secret is set. By hand: `npm run deploy:firebase`.
 
-```bash
-npm i -g vercel && vercel --prod
-```
-
-Framework preset: **Other** (the build script does more than `vite build`).
-Output: `dist`.
-
-Update `SITE.url` in `src/content/site.ts` and the absolute URLs in
-`index.html` / `public/sitemap.xml` / `public/robots.txt` to the real domain.
+For another domain, change the address in `src/content/site.ts`, `index.html`, `public/sitemap.xml` and `public/robots.txt`.

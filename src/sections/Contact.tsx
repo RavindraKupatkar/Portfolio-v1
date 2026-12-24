@@ -1,89 +1,48 @@
-import { ArrowRight, Download, Mail } from 'lucide-react'
-import { GithubMark, LinkedInMark } from '../primitives/icons/BrandIcons'
-import { Section, Container, Eyebrow } from '../primitives/Layout'
-import { RevealHeading } from '../motion/RevealHeading'
-import { useMagnetic } from '../lib/usePointerFx'
-import { SITE, LINKS } from '../content/site'
+import { LINKS, SITE } from '../content/site.ts'
+import { figure } from '../crew/figure.ts'
+
+/* these three are drawn with closed, smiling eyes */
+const SLEEPERS = ['clarify', 'customer', 'outcome'] as const
+const STARS = [[4, 30], [11, 8], [19, 55], [27, 20], [38, 6], [47, 40], [56, 14], [63, 52], [71, 26], [86, 44], [93, 12], [97, 60]]
 
 export function Contact() {
-  const emailRef = useMagnetic<HTMLAnchorElement>()
-
   return (
-    <Section id="contact">
-      <Container>
-        <div className="flex flex-col items-center gap-(--spacing-m) rounded-(--radius-card) bg-surface-1 px-(--spacing-s) py-(--spacing-xl) text-center sm:px-(--spacing-l)">
-          <Eyebrow>{SITE.availability}</Eyebrow>
-
-          <RevealHeading
-            as="h2"
-            size="5xl"
-            center
-            className="measure mx-auto"
-            segments={[
-              { text: 'If you are building agents that', className: 'text-fg' },
-              { text: 'have to hold up', className: 'font-serif italic text-fg' },
-              { text: 'in production, we should talk.', className: 'text-fg' },
-            ]}
-          />
-
-          <p className="measure-narrow text-sm text-fg-muted">{SITE.availabilityDetail}</p>
-
-          <div className="mt-(--spacing-2xs) flex flex-wrap items-center justify-center gap-(--spacing-2xs)">
-            <a
-              ref={emailRef}
-              href={`mailto:${LINKS.email}`}
-              className="group flex items-center gap-(--spacing-2xs) rounded-(--radius-pill) bg-cream py-[0.35rem] pl-(--spacing-s) pr-[0.35rem] text-sm font-bold text-ink transition-[gap] hover:gap-(--spacing-xs)"
-            >
-              {LINKS.email}
-              <span className="flex size-9 items-center justify-center rounded-(--radius-pill) bg-ink text-cream transition-transform group-hover:scale-110">
-                <ArrowRight size={16} aria-hidden="true" />
-              </span>
-            </a>
-
-            <a
-              href={LINKS.resume}
-              download
-              className="flex items-center gap-(--spacing-2xs) rounded-(--radius-pill) border border-line-strong px-(--spacing-s) py-(--spacing-2xs) text-sm text-fg transition-colors hover:bg-cream/10"
-            >
-              <Download size={15} aria-hidden="true" /> Download resume
-            </a>
-          </div>
-
-          <ul className="flex items-center justify-center gap-(--spacing-s)">
-            <li>
-              <a
-                href={`mailto:${LINKS.email}`}
-                aria-label="Email"
-                className="block p-(--spacing-2xs) -m-(--spacing-2xs) text-fg-subtle transition-colors hover:text-fg"
-              >
-                <Mail size={19} aria-hidden="true" />
+    <section id="contact" className="band night">
+      <svg className="stars" width="100%" height="100%" aria-hidden="true">
+        {STARS.map(([x, y], i) => <circle key={x} cx={`${x}%`} cy={`${y}%`} r={i % 3 ? 1.2 : 2} />)}
+        <path d="M30 0a30 30 0 1 0 22 46a24 24 0 0 1-22-46z" />
+      </svg>
+      <div className="wrap">
+        <h2>Talk to me about a role</h2>
+        <p>
+          {SITE.location} ({SITE.timezone}). Open to relocation and remote. {SITE.notice}.
+        </p>
+        <p className="mail">
+          <a href={`mailto:${LINKS.email}`}>{LINKS.email}</a>
+        </p>
+        <ul>
+          <li>
+            <a className="main" href={`mailto:${LINKS.email}`}>Email me</a>
+          </li>
+          {[['LinkedIn', LINKS.linkedin], ['GitHub', LINKS.github], ['Resume (PDF)', LINKS.resume]].map(([label, href]) => (
+            <li key={label}>
+              <a href={href} target="_blank" rel="noopener">
+                {label}
               </a>
             </li>
-            <li>
-              <a
-                href={LINKS.linkedin}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="LinkedIn"
-                className="block p-(--spacing-2xs) -m-(--spacing-2xs) text-fg-subtle transition-colors hover:text-fg"
-              >
-                <LinkedInMark size={19} />
-              </a>
-            </li>
-            <li>
-              <a
-                href={LINKS.github}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="GitHub"
-                className="block p-(--spacing-2xs) -m-(--spacing-2xs) text-fg-subtle transition-colors hover:text-fg"
-              >
-                <GithubMark size={19} />
-              </a>
-            </li>
-          </ul>
+          ))}
+        </ul>
+        <div className="asleep" aria-hidden="true">
+          {SLEEPERS.map((id) => (
+            <svg key={id} viewBox="-28 -76 70 80">
+              <g dangerouslySetInnerHTML={{ __html: figure(id, { sit: true, nod: 14, noProp: true }) }} />
+              <text x="16" y="-46">z</text>
+              <text x="24" y="-58">z</text>
+              <text x="33" y="-68">z</text>
+            </svg>
+          ))}
         </div>
-      </Container>
-    </Section>
+      </div>
+    </section>
   )
 }

@@ -17,33 +17,31 @@ export function render(): string {
   return renderToString(<App />)
 }
 
-/**
- * Structured data generated FROM the content modules, so it can never drift
- * away from what the page actually renders.
- */
+/** Structured data. Names, skills and projects follow the content modules; the person's description is a copy of its own. */
 export function jsonLd(): string {
   const person = {
     '@type': 'Person',
     '@id': `${SITE.url}/#person`,
     name: SITE.name,
     jobTitle: SITE.role,
-    description: SITE.intro,
+    description:
+      'AI engineer who builds and evaluates LLM, RAG and multi-agent systems, with a focus on LLM evaluation and guardrails.',
     url: SITE.url,
     email: `mailto:${LINKS.email}`,
     address: {
       '@type': 'PostalAddress',
-      addressLocality: 'Kuala Lumpur',
+      addressLocality: SITE.location,
       addressCountry: 'MY',
     },
     sameAs: [LINKS.linkedin, LINKS.github],
-    knowsAbout: SKILLS.flatMap((group) => group.items).slice(0, 30),
+    knowsAbout: SKILLS.flatMap((group) => group.skills.map((skill) => skill.name)),
   }
 
   const profilePage = {
     '@type': 'ProfilePage',
     '@id': `${SITE.url}/#page`,
     url: SITE.url,
-    name: `${SITE.name} — ${SITE.role}`,
+    name: `${SITE.name}, ${SITE.role}`,
     mainEntity: { '@id': `${SITE.url}/#person` },
   }
 
@@ -56,8 +54,9 @@ export function jsonLd(): string {
       item: {
         '@type': 'CreativeWork',
         name: project.title,
-        description: project.problem,
-        author: { '@id': `${SITE.url}/#person` },
+        description: project.summary,
+        // the RHB assistant is the bank's product, worked on and not authored
+        [project.id === 'rhb' ? 'contributor' : 'author']: { '@id': `${SITE.url}/#person` },
       },
     })),
   }

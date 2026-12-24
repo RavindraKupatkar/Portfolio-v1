@@ -1,10 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <!--
-    RK monogram. This was previously an asterisk, echoing the mark beside the
-    hero headline — that mark has since been removed (it referred to nothing),
-    so the favicon follows.
-  -->
-  <rect width="32" height="32" rx="7" fill="#000000"/>
+  <rect width="32" height="32" rx="7" fill="#152033"/>
   <text
     x="16" y="16"
     text-anchor="middle"
@@ -13,6 +8,6 @@
     font-size="16"
     font-weight="700"
     letter-spacing="-0.6"
-    fill="#DEDBC8"
+    fill="#ffffff"
   >RK</text>
 </svg>

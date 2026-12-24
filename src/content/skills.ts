@@ -1,46 +1,43 @@
-import type { SkillGroup } from '../types/content'
+const used = (names: string[], ...projects: string[]) => names.map((name) => ({ name, projects }))
 
-export const SKILLS: SkillGroup[] = [
+export const SKILLS: { layer: string; skills: { name: string; projects: string[] }[] }[] = [
+  { layer: 'Reading input', skills: [...used(['Vertex AI'], 'contracts'), ...used(['Bill-photo extraction'], 'rhb')] },
   {
-    group: 'Agents & Orchestration',
-    items: [
-      'LangGraph', 'LangChain', 'CrewAI', 'AutoGen', 'Agent Lightning',
-      'MCP', 'A2A', 'Agent Memory', 'Context Engineering', 'Tool Calling',
+    layer: 'Agent core',
+    skills: [
+      ...used(['LangGraph'], 'cortexiq', 'agentic-rag'),
+      ...used(['LangChain'], 'bank-search'),
+      ...used(['Azure AI Foundry'], 'rhb'),
+      ...used(['Gemini', 'A2A', 'Agent Lightning'], 'cortexiq'),
+      ...used(['Claude'], 'qa-generator'),
     ],
   },
   {
-    group: 'Evaluation & Guardrails',
-    items: [
-      'Ragas', 'DeepEval', 'Promptfoo', 'DSPy', 'LangSmith',
-      'LLM-as-Judge', 'RLHF', 'Presidio', 'Responsible AI', 'AI Governance',
-    ],
+    layer: 'Memory and search',
+    skills: [...used(['Redis'], 'cortexiq'), ...used(['RAG'], 'bank-search'), ...used(['ChromaDB'], 'agentic-rag')],
   },
   {
-    group: 'Models & Serving',
-    items: [
-      'Azure OpenAI', 'Azure AI Foundry', 'Claude', 'Gemini', 'GPT-4',
-      'Llama', 'Qwen', 'PEFT / LoRA', 'vLLM', 'Ollama', 'LiteLLM',
+    layer: 'Tools and security',
+    skills: [
+      ...used(['PentAGI'], 'rhb', 'agentshield'),
+      ...used(['Prompt-injection testing'], 'rhb'),
+      ...used(['MITRE ATT&CK', 'CVSS', 'Threat modeling'], 'agentshield'),
     ],
   },
+  { layer: 'Guardrails', skills: used(['PII/PHI redaction', 'Fine-tuned Qwen2.5-14B'], 'cortexiq') },
+  { layer: 'Judge and gate', skills: used(['LLM-as-Judge', 'LLM user simulation', 'Scenario testing', 'TypeScript'], 'rhb') },
   {
-    group: 'Retrieval',
-    items: [
-      'RAG', 'pgvector', 'FAISS', 'Pinecone', 'ChromaDB',
-      'Hybrid Search', 'Reranking', 'Chunking Strategies',
+    layer: 'Platform',
+    skills: [
+      ...used(['AWS Lambda, SQS, S3'], 'qa-generator'),
+      ...used(['Grafana'], 'cortexiq', 'agentic-rag'),
+      ...used(['Docker'], 'agentic-rag'),
+      ...used(['Python'], 'complaints', 'contracts'),
     ],
   },
-  {
-    group: 'Cloud & Platform',
-    items: [
-      'Azure', 'GCP Vertex AI', 'AWS Bedrock', 'Lambda', 'SQS', 'Docker',
-      'PostgreSQL', 'Redis', 'Neo4j', 'OpenTelemetry', 'Langfuse',
-    ],
-  },
-  {
-    group: 'Security',
-    items: [
-      'MITRE ATT&CK', 'Threat Modeling', 'CVE / CVSS', 'Red Teaming',
-      'Zero-Trust', 'Intel SGX', 'AWS Nitro Enclaves',
-    ],
-  },
+]
+
+export const ALSO_IN_CV: string[] = [
+  'MCP', 'CrewAI', 'AutoGen', 'Ragas', 'DeepEval', 'Promptfoo', 'DSPy', 'LangSmith', 'vLLM', 'Ollama',
+  'LiteLLM', 'pgvector', 'FAISS', 'Pinecone', 'Neo4j', 'Langfuse', 'AWS Bedrock',
 ]
