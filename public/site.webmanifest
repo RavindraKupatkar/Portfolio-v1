@@ -1,11 +1,11 @@
 {
-  "name": "Ravindra Kupatkar — AI Engineer",
+  "name": "Ravindra Kupatkar, AI Engineer",
   "short_name": "Ravindra K.",
-  "description": "AI engineer building multi-agent LLM systems for banking and regulated industries.",
+  "description": "I build AI agents, and the tests that catch their mistakes before those reach anyone.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#ffffff",
+  "theme_color": "#362a18",
   "icons": [
     {
       "src": "/favicon.svg",

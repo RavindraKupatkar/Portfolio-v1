@@ -20,7 +20,7 @@ export const LINKS = {
   resume: '/Ravindra_Kupatkar_Agentic_AI_Engineer.pdf',
 } as const
 
-/** Square crops of public/pic.jpeg, made by `npm run portrait`. */
+/** Square crops of scripts/portrait-source.jpeg, made by `npm run portrait`. */
 export const PORTRAIT = {
   avif: '/portrait.avif',
   webp: '/portrait.webp',

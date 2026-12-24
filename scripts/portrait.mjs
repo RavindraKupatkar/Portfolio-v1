@@ -18,7 +18,7 @@ import sharp from 'sharp'
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '..')
 
-const SOURCE = resolve(root, 'public/pic.jpeg')
+const SOURCE = resolve(root, 'scripts/portrait-source.jpeg')
 const SIZE = 480 // 2x the ~240px maximum render size
 
 /**
@@ -52,4 +52,4 @@ for (const [name, pipeline] of outputs) {
   console.log(`✔ portrait: public/${name} — ${(buf.length / 1024).toFixed(0)} kB`)
 }
 
-console.log(`  (source pic.jpeg was ${(input.length / 1024).toFixed(0)} kB at 960x1280)`)
+console.log(`  (source portrait-source.jpeg was ${(input.length / 1024).toFixed(0)} kB at 960x1280)`)
