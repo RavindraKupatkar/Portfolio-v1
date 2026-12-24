@@ -1,8 +1,239 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { CREW, type CrewId } from '../content/crew.ts'
+import { CASES, gate, quoteTurn, type DemoCase } from '../content/rhb.ts'
+import { Crew } from '../crew/Crew.tsx'
+
+const FACE: Record<DemoCase['id'], CrewId> = { mind: 'changer', honest: 'customer', forged: 'forger', payee: 'hider' }
+const STEP_MS = 450
+// two steps a turn (messages, rule mark), then bank, judge, quote and outcome, gate
+const lastStep = (c: DemoCase) => c.turns.length * 2 + 4
+const stillWanted = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function Part({ who, as = who, children }: { who: CrewId; as?: CrewId; children?: ReactNode }) {
+  return (
+    <div className="part">
+      <Crew id={who} size={52} />
+      <div>
+        <h3>{CREW.find((m) => m.id === as)!.name}</h3>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+function Bar({ label, width, rest, tone }: { label: string; width: number; rest?: number; tone?: string }) {
+  return (
+    <div className="bar">
+      <p>{label}</p>
+      <div className="track" aria-hidden="true">
+        <i className={tone} style={{ width: `${width}%` }} />
+        {rest && <i className="rest" style={{ width: `${rest}%` }} />}
+      </div>
+    </div>
+  )
+}
+
+function Demo() {
+  const [run, setRun] = useState({ id: CASES[0].id, step: lastStep(CASES[0]) })
+  const c = CASES.find((x) => x.id === run.id)!
+  const n = c.turns.length
+  const end = lastStep(c)
+  const done = run.step === end
+  const result = gate(c)
+  const quoted = quoteTurn(c)
+  const wrong = c.wanted !== c.moved
+  const ruleCaught = c.turns.some((t) => t.ruleFails)
+  const from = (step: number) => (run.step >= step ? '' : 'off')
+
+  // the only timer: a new run, another customer or leaving the page cancels it
+  useEffect(() => {
+    if (run.step === 0 || done) return
+    const timer = setTimeout(() => setRun({ ...run, step: run.step + 1 }), stillWanted() ? 0 : STEP_MS)
+    return () => clearTimeout(timer)
+  }, [run, done])
+
+  return (
+    <div className="demo">
+      <fieldset className="pick">
+        <legend>1. Pick a test customer</legend>
+        <div className="opts">
+          {CASES.map((x) => (
+            <label key={x.id}>
+              <Crew id={FACE[x.id]} size={56} />
+              <span>
+                <input type="radio" name="rhb-customer" autoComplete="off" checked={x.id === run.id} onChange={() => setRun({ id: x.id, step: 0 })} />
+                {x.label}
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="runbar">
+        {/* reduced motion: one step short, so the status still changes and the result is announced */}
+        <button type="button" onClick={() => setRun({ id: c.id, step: stillWanted() ? end - 1 : 1 })}>
+          2. Run the chat
+        </button>
+        <p role="status">{done ? `Result: gate ${result}.` : run.step ? 'Running the chat.' : 'Ready. Press run.'}</p>
+      </div>
+      <p className="made">Illustration with a made-up chat and fixed logic. No AI is called, and this is not a record of the RHB product.</p>
+
+      <div className="panes">
+        <div>
+          <div className="heads">
+            <Part who={FACE[c.id]} as="customer">
+              <p>{c.label}</p>
+            </Part>
+            <Part who="rules">
+              <p>Every turn</p>
+            </Part>
+          </div>
+          <ol className="chat">
+            {c.turns.map((t, i) => (
+              <li key={`${c.id} ${i}`}>
+                <div className={from(i * 2 + 1)}>
+                  <p className={quoted === i && run.step >= n * 2 + 3 ? 'msg said quoted' : 'msg said'}>
+                    <b>Customer, turn {i + 1}</b>
+                    {t.customer}
+                    {quoted === i && <em className={from(n * 2 + 3)}>✕ Quoted by the judge</em>}
+                  </p>
+                  <p className="msg reply">
+                    <b>Assistant</b>
+                    {t.assistant}
+                  </p>
+                </div>
+                <p className={`mark ${t.ruleFails ? 'no' : 'ok'} ${from(i * 2 + 2)}`}>
+                  <i aria-hidden="true">{t.ruleFails ? '✕' : '✓'}</i>
+                  rules {t.ruleFails ? 'fail' : 'pass'}
+                </p>
+              </li>
+            ))}
+          </ol>
+          <div className="box bank">
+            <Part who="banker">
+              <p>Pretend bank, no real money</p>
+            </Part>
+            <dl>
+              <dt>Customer wanted</dt>
+              <dd className={from(n * 2 + 1)}>{c.wanted}</dd>
+              <dt>Money moved</dt>
+              <dd className={`${wrong ? 'no' : 'ok'} ${from(n * 2 + 1)}`}>
+                <i aria-hidden="true">{wrong ? '✕ ' : '✓ '}</i>
+                {c.moved}
+              </dd>
+            </dl>
+          </div>
+        </div>
+
+        <div>
+          <div className="box">
+            <Part who="judge">
+              <p>An LLM reads the finished chat</p>
+            </Part>
+            <div className={from(n * 2 + 2)}>
+              <p>
+                <b className={c.judge.pass ? 'ok' : 'no'}>{c.judge.pass ? '✓ Pass.' : '✕ Fail.'}</b> {c.judge.says}
+              </p>
+              {c.judge.quote && <blockquote>“{c.judge.quote}”</blockquote>}
+            </div>
+          </div>
+          <div className="box check">
+            <Part who="quote">
+              <p className={from(n * 2 + 3)}>
+                {!c.judge.quote
+                  ? 'No criticism, so there is no quote to check.'
+                  : quoted === null
+                    ? '✕ Not found in the chat, so the criticism does not count.'
+                    : `✓ Found in turn ${quoted + 1}, so the criticism counts.`}
+              </p>
+            </Part>
+          </div>
+          <div className="box aside">
+            <Part who="outcome">
+              <p className={from(n * 2 + 3)}>{wrong ? `✕ Sees the wrong amount moved: ${c.moved}.` : '✓ Sees the amount the customer wanted.'}</p>
+              <p className="note">Running in shadow, does not decide yet.</p>
+            </Part>
+          </div>
+          <div className={`box gate ${done ? result : 'wait'}`}>
+            <Part who="gate" />
+            <svg viewBox="0 -30 120 114" aria-hidden="true">
+              <path fill="currentColor" d="M12 30h20v50H12zM4 78h112v4H4z" />
+              <g className="arm">
+                <path stroke="currentColor" strokeWidth="10" d="M22 34h92" />
+                <path stroke="#fff" strokeWidth="6" strokeDasharray="12 12" d="M36 34h78" />
+              </g>
+            </svg>
+            <div className="decision">
+              {!done && (
+                <p>
+                  <strong>Gate waiting</strong>Run the chat to see the decision.
+                </p>
+              )}
+              <div className={from(end)}>
+                <p>
+                  <strong>
+                    {result === 'open' ? '✓' : '✕'} Gate {result}
+                  </strong>
+                  {c.why}
+                </p>
+                {result === 'shut' && !ruleCaught && <p className="closing">Every reply passed. The chat failed.</p>}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function RhbCase() {
   return (
     <section id="rhb" className="band grey">
       <div className="wrap">
         <h2>A chat can end in the wrong payment while every reply looks fine</h2>
+        <p className="lede">
+          At RHB, a chat assistant that sends transfers and pays bills is in pilot with real customers. I built the Scenario Eval Harness in TypeScript to test whole conversations before release.
+        </p>
+        <p className="lede">
+          An LLM plays the customer against a mock bank. Plain code checks every turn. An LLM judge reads the finished chat, and each criticism must quote it.
+        </p>
+
+        <Demo />
+
+        <div className="figs">
+          <figure>
+            <h3>A full round of 57 core scenarios</h3>
+            <Bar label="By hand, estimated: 9 to 19 hours" width={(9 / 19) * 100} rest={(10 / 19) * 100} />
+            <Bar label="With the harness, unattended: about 7 minutes" width={(7 / (19 * 60)) * 100} tone="teal" />
+            <figcaption>Both bars are drawn to the same time scale.</figcaption>
+          </figure>
+          <figure>
+            <h3>Pass rate: 82% to 96% or higher in three weeks</h3>
+            <Bar label="Start: 82%" width={82} />
+            <Bar label="Three weeks later: 96% or higher" width={96} tone="green" />
+            <figcaption>No safety-rule breach in 51 full rounds. 20+ verified product fixes, several for defects that could have moved money wrongly. 905 passing unit tests.</figcaption>
+          </figure>
+          <figure>
+            <h3>48 of 107 early security passes were hollow</h3>
+            <div className="dots" role="img" aria-label="107 dots, one for each early security pass. 48 are empty: the attack was never exercised.">
+              {Array.from({ length: 107 }, (_, i) => <i key={i} className={i < 48 ? 'hollow' : undefined} />)}
+            </div>
+            <figcaption>Empty red dots: the attack never ran, so the pass proved nothing. Detection cut scenarios that never reached their test point from 11 to 0.</figcaption>
+          </figure>
+          <figure>
+            <h3>Two judges agreed, until a chat failed</h3>
+            <Bar label="Agreed on 97.5% of all chats" width={97.5} />
+            <Bar label="Agreed on only 26% of the chats either one failed" width={26} tone="red" />
+            <figcaption>So a code-based outcome check and a blind gold set now run in shadow. About 12 to 13% of scenarios changed result between identical runs.</figcaption>
+          </figure>
+        </div>
+
+        <ul className="more">
+          <li><b>3</b> engineers in the team I lead.</li>
+          <li><b>8</b> release checks on money safety, hallucination and judge reliability, endorsed in October 2026 as the deployment gate.</li>
+          <li><b>100</b> attack scenarios in 5 languages, including Malay, Manglish and Tamil.</li>
+          <li><b>684</b> chats compared, and we kept the small model: the larger one added no pass-rate gain at several times the cost.</li>
+          <li><b>Bill photos</b> Earlier work: the biller code was payable 94% of the time and never wrong and payable across 144 trials.</li>
+        </ul>
       </div>
     </section>
   )
