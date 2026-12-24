@@ -87,7 +87,12 @@ export function AgentMap() {
                 <div className="label">
                   <h3>
                     {l.title}
-                    {l.check && <span className="tag">Check</span>}
+                    {l.check && (
+                      <>
+                        {' '}
+                        <span className="tag">Check</span>
+                      </>
+                    )}
                   </h3>
                   <p>{l.text}</p>
                   <p className="who">
@@ -103,13 +108,14 @@ export function AgentMap() {
 
         <details className="crew-all">
           <summary>Meet all {CREW.length}</summary>
-          <p className="crew-lede">{CREW.length - 1} agents and me, in four teams.</p>
+          <p className="crew-lede">{CREW.length - 1} crew members and me, in four teams.</p>
           {(Object.keys(TEAM_NAMES) as Team[]).map((team) => {
             const members = CREW.filter((m) => m.team === team)
             return (
-              <div key={team} style={{ borderColor: TEAM[team][0] }} className="team">
+              <div key={team} style={{ borderColor: team === 'ravindra' ? 'var(--color-ink)' : TEAM[team][0] }} className="team">
                 <h3>
-                  {TEAM_NAMES[team]} ({members.length})
+                  {TEAM_NAMES[team]}
+                  {team !== 'ravindra' && ` (${members.length})`}
                 </h3>
                 <ul>
                   {members.map((m) => (
