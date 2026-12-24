@@ -13,10 +13,12 @@ npm run build     # typecheck, client build, server build, prerender into dist/
 npm run preview   # serve dist/
 ```
 
+The `verify`, `og` and `icons` scripts need the Playwright browsers: run `npx playwright install` once.
+
 | Script | Does |
 |---|---|
 | `npm test` | Tests for the content, the crew drawings and the RHB demo |
-| `npm run verify` | Browser checks against a running preview. Needs `npx playwright install` once |
+| `npm run verify` | Browser checks against a running preview |
 | `npm run og` | Redraws `public/og.png`, the share card |
 | `npm run icons` | Redraws the PNG app icons |
 | `npm run portrait` | Recrops the portrait from `scripts/portrait-source.jpeg` |
@@ -34,7 +36,8 @@ npm run preview   # serve dist/
 
 Some things are copies and do not follow by themselves:
 
-- The description line is also in `index.html` and `public/site.webmanifest`. Run `npm run og` after changing the name, role or that line.
+- The name, role and description line are also in `index.html` and `public/site.webmanifest`, and the name in `public/404.html`.
+- `public/og.png` is a picture: run `npm run og` after changing the name, role, description line, the crew drawings or `public/media/still.jpg`.
 - The timeline bars in `src/sections/Where.tsx` repeat the dates in `projects.ts`.
 - `public/404.html` stands alone, with its own colours and a pasted crew drawing.
 - The icons and `favicon.svg` carry their own two colours.

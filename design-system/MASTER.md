@@ -1,6 +1,6 @@
 # Design notes
 
-The page as built. Values live in `src/styles/tokens.css`; if this file and the CSS disagree, the CSS is right.
+The page as built. The main colours and the font are in `src/styles/tokens.css`, sizes and spacing in the CSS files, team colours in `src/crew/figure.ts`. If this file and the code disagree, the code is right.
 
 ## Idea
 
