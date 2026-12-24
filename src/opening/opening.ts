@@ -301,8 +301,7 @@ export function startOpening(hero: HTMLElement): () => void {
       return [r.left - hr.left, r.top - hr.top]
     }
 
-    const stayers = ['rav', 'judge', 'thief', 'monitor', 'gate'] as const
-    const isStayer = (id: CrewId): id is keyof typeof STAY => (stayers as readonly CrewId[]).includes(id)
+    const isStayer = (id: CrewId): id is keyof typeof STAY => id in STAY
     /* big beside the name, key-sized with the others, then the size of its seat */
     const sized = (id: CrewId) => (t: number) => {
       const own = id === 'judge' && t < PUSH ? lerp(s * big, k, prog(t, 5.45, PUSH)) : k
@@ -636,7 +635,8 @@ export function startOpening(hero: HTMLElement): () => void {
     if (scene || waiting) finish()
   }
   const on = (target: EventTarget, type: string, fn: (e: Event) => void) => target.addEventListener(type, fn, { signal })
-  on(skipB, 'click', () => {
+  on(skipB, 'click', (e) => {
+    if ((e as MouseEvent).detail > 1) return // Skip takes Replay's place, so a double press lands on both
     finish()
     replayB.focus({ preventScroll: true })
   })
@@ -662,8 +662,20 @@ export function startOpening(hero: HTMLElement): () => void {
   for (const b of tipped) for (const type of ['pointerenter', 'focus', 'click']) on(b, type, () => b.classList.remove('shut'))
   let width = innerWidth
   /* shortcut: a width change mid-build jumps to the end, re-layout the timeline if that ever matters */
+  // every place was measured once: after a new height or a late font it is measured again
+  const remeasure = () => {
+    if (!scene) return
+    try {
+      scene = build()
+      scene(T)
+    } catch (error) {
+      console.error(error)
+      finish()
+    }
+  }
+  on(document.fonts, 'loadingdone', remeasure)
   on(window, 'resize', () => {
-    if (innerWidth === width) return
+    if (innerWidth === width) return remeasure()
     width = innerWidth
     cutShort()
   })
@@ -671,6 +683,7 @@ export function startOpening(hero: HTMLElement): () => void {
   on(reduce, 'change', finish)
   const io = new IntersectionObserver(([e]) => {
     off = !e.isIntersecting
+    if (off) cutShort() // the words under the first screen must not wait for an opening nobody sees
     run()
   })
   io.observe(stage) // the first screen, not the hero: under it there may be only words, and the film can rest

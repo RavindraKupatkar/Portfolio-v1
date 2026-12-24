@@ -244,7 +244,7 @@ task('Opening on a phone: full keyboard, the crew pushes the last letter, texts 
     width: 390,
     height: 844,
     init: () => {
-      window.seen = { rest: null, pushers: 0, early: 0 }
+      window.seen = { rest: null, pushers: 0, early: 0, sampled: 0 }
       const look = () => {
         requestAnimationFrame(look)
         const keys = [...document.querySelectorAll('.kb .key')]
@@ -262,6 +262,7 @@ task('Opening on a phone: full keyboard, the crew pushes the last letter, texts 
         }
         // once a text shows, every figure left has to be on its seat
         if (Number(document.querySelector('#top .actions').style.opacity) > 0.05) {
+          window.seen.sampled++
           const seats = [...document.querySelectorAll('#top .mate')].map((m) => m.getBoundingClientRect())
           window.seen.early = Math.max(window.seen.early, actors.filter((a) => !seats.some((m) => Math.hypot(a.left - m.left, a.top - m.top) < 40)).length)
         }
@@ -274,8 +275,53 @@ task('Opening on a phone: full keyboard, the crew pushes the last letter, texts 
   ok(r.rest?.letters === 26, 'all 26 letters are on the keyboard', String(r.rest?.letters))
   ok(r.rest?.colours === 1, 'no key stands out before it is pressed', String(r.rest?.colours))
   ok(r.pushers >= 8, 'the crew pushes the last letter', `${r.pushers} behind it`)
-  ok(r.early === 0, 'no figure is still on its way when the texts appear', String(r.early))
+  ok(r.sampled > 0 && r.early === 0, 'no figure is still on its way when the texts appear', `${r.early} of ${r.sampled} frames`)
 })
+
+task('Opening: a double press on Replay plays it', async ({ open, ok }) => {
+  const page = await open({ init: seen })
+  await page.dblclick('.replay')
+  await page.waitForTimeout(300)
+  ok((await state(page)).opening, 'still playing after the second press')
+})
+
+task('Opening: the window gets shorter while the name is typed', async ({ open, ok }) => {
+  const page = await open()
+  // letters that have come to rest
+  const typed = () => page.locator('.letters .ltr:not(.fly):visible').count()
+  await page.waitForFunction(() => document.querySelectorAll('.letters .ltr:not(.fly)').length && [...document.querySelectorAll('.letters .ltr:not(.fly)')].filter((e) => e.style.opacity !== '0').length >= 5, null, { timeout: 20000 })
+  await page.setViewportSize({ width: 1440, height: 620 })
+  await page.waitForTimeout(150)
+  const off = await page.evaluate(() => {
+    const h = one('#top h1').getBoundingClientRect()
+    const slack = parseFloat(getComputedStyle(one('#top .namewrap')).fontSize) * 0.2
+    return all('.letters .ltr:not(.fly)')
+      .filter((e) => e.style.opacity !== '0')
+      .map((e) => [e.textContent, e.getBoundingClientRect()])
+      .filter(([, r]) => { const x = r.left + r.width / 2, y = r.top + r.height / 2; return x < h.left - slack || x > h.right + slack || y < h.top - slack || y > h.bottom + slack })
+      .map(([c]) => c)
+      .join('')
+  })
+  ok((await state(page)).opening && (await typed()) > 0 && !off, 'the typed letters stay on the name', off)
+})
+
+const sentences = (page) => page.evaluate(() => all('#top .proofs span').every((e) => e.checkVisibility({ opacityProperty: true })) && ![...(CSS.highlights.get('untyped') ?? [])].some((r) => !r.collapsed))
+for (const [width, height, during] of [[390, 844, true], [844, 390, false], [320, 256, false]])
+  task(`Sentences: visible after ${during ? 'scrolling away mid-opening' : 'the opening'} at ${width}x${height}`, async ({ open, ok }) => {
+    const page = await open({ width, height })
+    await started(page)
+    if (during) await page.waitForTimeout(1200)
+    else await ended(page, 20000)
+    // mid-opening: past the whole first screen; after it: down to the words (at 400% zoom the list is taller than the screen)
+    await page.evaluate((past) => scrollTo({ top: past ? one('#top .stage').offsetHeight + 2 : one('#top .proofs').getBoundingClientRect().top + scrollY, behavior: 'instant' }), during || height === 390)
+    if (!during) {
+      // while they are being said, not only once the typing has ended and released them
+      await page.waitForTimeout(1200)
+      ok(await page.evaluate(() => one('#top .proofs span').checkVisibility({ opacityProperty: true })), 'the first bubble is up a second later')
+    }
+    await page.waitForTimeout(during ? 800 : 4300)
+    ok(await sentences(page), 'all four can be read')
+  })
 
 task('Opening: Pause and Play', async ({ open, ok }) => {
   const page = await open()
@@ -296,15 +342,17 @@ task('Opening: Pause and Play', async ({ open, ok }) => {
   ok(after.film && after.idle === 'paused', 'Pause stops the film and the gestures', JSON.stringify(after))
 })
 
-task('Opening: "See the work" pressed while it plays', async ({ open, ok }) => {
+task('Opening: a tap where the hidden buttons are does nothing', async ({ open, ok }) => {
   const page = await open({ width: 390, height: 844 })
   await started(page)
   await page.waitForTimeout(1200)
   ok((await state(page)).opening, 'the opening is still running')
-  await page.click('.actions .btn.go')
-  ok(finished(await state(page)), 'the opening ends')
-  await page.waitForFunction(() => Math.abs(one('#samples').getBoundingClientRect().top - 56) < 4)
-  ok(page.url().endsWith('#samples'), 'the page goes to #samples')
+  for (const button of ['.actions .btn.go', '.actions .btn:not(.go)']) {
+    const box = await page.locator(button).boundingBox()
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  }
+  await page.waitForTimeout(500) // nothing must happen, so there is no event to wait for
+  ok((await state(page)).opening && !page.url().includes('#') && page.context().pages().length === 1, 'still playing, no jump, no resume tab', page.url())
 })
 
 task('Opening: a link reached by keyboard', async ({ open, ok }) => {
@@ -359,6 +407,7 @@ task('Opening: storage blocked', async ({ open, ok }) => {
 
 task('Opening: fonts blocked', async ({ open, ok }) => {
   const page = await open({ allow: /Failed to load resource|downloadable font/, before: (p) => p.route(/\.woff2?$/, (r) => r.abort()) })
+  await started(page)
   await ended(page)
   ok(finished(await state(page)), 'the opening still ends on the finished page')
 })
@@ -510,7 +559,7 @@ task('First screen: the four words touch nothing', async ({ open, ok }) => {
 // how each bubble stands: whole, or how many letters are still to come
 const bubbles = (page) => page.evaluate(() => ({
   state: one('#top .proofs').dataset.say ?? 'finished',
-  shown: all('#top .proofs span, #top .proofs i').every((e) => getComputedStyle(e).opacity === '1'),
+  shown: all('#top .proofs span, #top .proofs i').every((e) => e.checkVisibility({ opacityProperty: true })),
   untyped: [...(CSS.highlights.get('untyped') ?? [])].length,
 }))
 const whole = (b) => b.state === 'finished' && b.shown && !b.untyped
@@ -527,11 +576,11 @@ for (const [width, height] of [[390, 844], [1440, 900]])
       const look = () => {
         const list = one('#top .proofs')
         if (list.dataset.say === 'play') window.began ||= performance.now()
-        all('span', list).forEach((e, i) => window.began && getComputedStyle(e).opacity > 0 && (window.first[i] ||= performance.now()))
+        all('span', list).forEach((e, i) => window.began && e.checkVisibility({ opacityProperty: true }) && (window.first[i] ||= performance.now()))
         for (const r of CSS.highlights.get('untyped') ?? []) {
           // past the first word, but not all of it: it is typing
           window.partly ||= r.startOffset > r.startContainer.data.indexOf(' ') && !r.collapsed
-          if (r.startOffset === 0 && !r.collapsed && getComputedStyle(r.startContainer.parentElement).opacity > 0) window.empty = true
+          if (r.startOffset === 0 && !r.collapsed && r.startContainer.parentElement.checkVisibility({ opacityProperty: true })) window.empty = true
         }
         if (window.began && !list.dataset.say) window.took = performance.now() - window.began
         else requestAnimationFrame(look)
@@ -559,7 +608,7 @@ task('Bubbles: finished at once when the opening is not watched to the end', asy
   await page.click('.replay')
   await started(page)
   await page.emulateMedia({ media: 'print' })
-  ok(await page.evaluate(() => all('#top .proofs span, #top .proofs i').every((e) => getComputedStyle(e).opacity === '1')), 'print')
+  ok(await page.evaluate(() => all('#top .proofs span, #top .proofs i').every((e) => e.checkVisibility({ opacityProperty: true }))), 'print')
   await page.context().close()
   for (const [name, options] of [['reduced motion', { motion: 'reduce' }], ['no JavaScript', { js: false }]]) {
     page = await open(options)

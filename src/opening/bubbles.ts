@@ -54,7 +54,7 @@ export function bubbles(list: HTMLElement) {
         if (!e.isIntersecting) return
         seen!.disconnect()
         type()
-      }, { threshold: 0.6 })
+      }, { threshold: Math.min(0.6, (0.6 * innerHeight) / list.offsetHeight) }) // at high zoom the list is taller than the screen
       seen.observe(list)
     },
     done,

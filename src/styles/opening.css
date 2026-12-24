@@ -61,6 +61,7 @@
   .opening &.hero h1 { color: transparent; -webkit-text-stroke: 1.4px var(--color-cream); text-shadow: none; }
   .opening & :is(.role, .say, .where, .actions, .proofs) { opacity: 0; } /* the keyboard has their place */
   .opening & .mate { visibility: hidden; }
+  .opening & .actions { pointer-events: none; } /* unseen under the keyboard, so not to be tapped */
 
   .stage, .letters { overflow: hidden; pointer-events: none; }
   .stage { z-index: 3; }
@@ -106,7 +107,7 @@
     &.live .m-thief .prop { animation: crew-fish 3.2s ease-in-out infinite; transform-origin: 8px -10px; }
     &.live .m-monitor .trace { animation: crew-blink 2.2s ease-in-out infinite; }
     &.live .m-gate .armR { animation: crew-wave 3.4s ease-in-out infinite; transform-origin: 7px -24px; }
-    &.paused * { animation-play-state: paused !important; }
+    &.paused .mate * { animation-play-state: paused !important; } /* the bubbles below still pop */
   }
 
   /* narrow or short: the name is smaller, so the seats move with its ink */
