@@ -232,7 +232,7 @@ export function RhbCase() {
           <li><b>8</b> release checks on money safety, hallucination and judge reliability, endorsed in October 2026 as the deployment gate.</li>
           <li><b>100</b> attack scenarios in 5 languages, including Malay, Manglish and Tamil.</li>
           <li><b>684</b> chats compared, and we kept the small model: the larger one added no pass-rate gain at several times the cost.</li>
-          <li><b>Bill photos</b> Earlier work: the biller code was payable 94% of the time and never wrong and payable across 144 trials.</li>
+          <li><b>Bill photos, earlier.</b> The biller code was payable 94% of the time and never wrong and payable across 144 trials.</li>
         </ul>
       </div>
     </section>
