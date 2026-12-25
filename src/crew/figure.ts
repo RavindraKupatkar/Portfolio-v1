@@ -7,7 +7,7 @@ export type Pose = {
   nod?: number
   sit?: boolean
   noProp?: boolean
-  arms?: 'up' | 'point' | 'hang' | 'cheer' | 'type'
+  arms?: 'up' | 'point' | 'cheer' | 'type' | 'push'
 }
 
 // [colour, shade]
@@ -173,9 +173,9 @@ function limbs(id: CrewId, o: Pose): Attrs {
   let right = [13 + sw, -18]
   if (o.arms === 'up') [left, right] = [[-16, -53], [16, -53]]
   if (o.arms === 'point') right = [29, -33]
-  if (o.arms === 'hang') left = [-9, -60]
   if (o.arms === 'cheer') [left, right] = [[-17, -45], [18, -46]]
   if (o.arms === 'type') [left, right] = [[6, -14], [16, -14]]
+  if (o.arms === 'push') [left, right] = [[15, -28], [21, -20]]
   for (const [k, side, [x, y]] of [['L', -1, left], ['R', 1, right]] as const) {
     const sx = side * 8 * w
     const d = `M${sx} -24Q${(sx + x) / 2 + side * (o.arms === 'up' ? 11 : 4)} ${(y - 24) / 2 + 3} ${x} ${y}`
@@ -205,8 +205,8 @@ function markup(id: CrewId, at: Attrs): string {
     has('h')
       ? L(`M${x - 2.6} -37q2.600-4 5.200 0`, 1.9)
       : oval(x, -37.8, has('o') ? 3.6 : 2.9, has('o') ? 4.2 : 3.3, '#fff') +
-        oval(x + 0.5, -37.5, has('o') ? 2.3 : 1.9, has('o') ? 2.7 : 2.3, O) +
-        C(x + 1.1, -38.6, 0.8, '#fff', 0) +
+        '<g class="look">' + oval(x + 0.5, -37.5, has('o') ? 2.3 : 1.9, has('o') ? 2.7 : 2.3, O) +
+        C(x + 1.1, -38.6, 0.8, '#fff', 0) + '</g>' +
         (mood === 'sly' ? L(`M${x - 3.4} -42l6.800 2.400`, 1.9)
           : mood === 'calm' ? L(`M${x - 3} -42.500h6`, 1.8)
           : has('w') ? L(`M${x - 3} -42q3-2.600 6-.4`, 2.1)
@@ -228,7 +228,7 @@ function markup(id: CrewId, at: Attrs): string {
     `</g>` +
     up(
       `<g ${set('head')}><circle cx="0" cy="-39" r="13.200" style="fill:var(--sk)" stroke="${O}" stroke-width="1.500"/>` +
-      eye(2.8) + eye(10.2) +
+      '<g class="eyes">' + eye(2.8) + eye(10.2) + '</g>' +
       (has('b') ? P('M-10.500 -33Q-9 -23 2 -23Q12 -23.500 13 -34Q9 -28 4 -27.500Q-4 -28 -10.500 -33z', '#2b1a18', 1.2) : '') +
       mouth +
       (has('g') ? L('M2.600 -42.400a4.600 4.600 0 1 0 .1 0M11 -42.400a4.600 4.600 0 1 0 .1 0M6.800 -38.500h.2', 1.4) : '') +
@@ -259,7 +259,7 @@ export function createRig(g: SVGGElement, id: CrewId, sit = false): (pose?: Pose
   }
 }
 
-/* How far a standing character's head sits from the standard height, for whatever it holds up or hangs from. */
+/* How far a standing character's head sits from the standard height, for whatever it holds up. */
 export function lift(id: CrewId): number {
   const [, h, leg] = SHAPES[LOOK[id][1]]
   return 13 - leg - (h - 1) * 18

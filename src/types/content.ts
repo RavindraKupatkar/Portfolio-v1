@@ -7,6 +7,11 @@ export type Project = {
   numbers: { value: string; label: string }[]
   stack: string[]
   repo?: string
+  /* the next four are set only for the two large cards */
+  problem?: string
+  did?: string[]
+  results?: { value: string; label: string }[]
+  sample?: { href: string; label: string }
 }
 
 export type ExperienceEntry = {

@@ -1,17 +1,20 @@
+import { useEffect } from 'react'
+import { start } from './motion/motion.ts'
 import { SkipLink } from './chrome/SkipLink'
 import { SiteHeader } from './chrome/SiteHeader'
 import { Footer } from './chrome/Footer'
 import { CrewSprite } from './crew/Crew'
 import { Opening } from './sections/Opening'
 import { AgentMap } from './sections/AgentMap'
-import { RhbCase } from './sections/RhbCase'
-import { Cortex } from './sections/Cortex'
-import { MoreWork } from './sections/MoreWork'
+import { Evaluate } from './sections/RhbCase'
+import { Samples } from './sections/Samples'
+import { Projects } from './sections/Projects'
 import { Where } from './sections/Where'
 import { Skills } from './sections/Skills'
 import { Contact } from './sections/Contact'
 
 export default function App() {
+  useEffect(start, [])
   return (
     <>
       <CrewSprite />
@@ -19,10 +22,10 @@ export default function App() {
       <SiteHeader />
       <main>
         <Opening />
+        <Evaluate />
+        <Samples />
         <AgentMap />
-        <RhbCase />
-        <Cortex />
-        <MoreWork />
+        <Projects />
         <Where />
         <Skills />
         <Contact />

@@ -1,18 +1,25 @@
-import { useEffect, useRef } from 'react'
+import { Fragment, useEffect, useRef } from 'react'
 import { CREW } from '../content/crew'
 import { LINKS, SITE } from '../content/site'
+import { Crew } from '../crew/Crew'
 import { figure } from '../crew/figure'
+import { watch } from '../motion/motion'
 import { startOpening, STAY } from '../opening/opening'
+
+// who says which of the four words
+const SPEAKERS = { Precision: 'facts', Judgement: 'judge', Ownership: 'librarian', Leadership: 'rav' } as const
 
 /* One of the five who stay. Inline, not <use>, so the idle gestures can move its parts. */
 function Mate({ id }: { id: keyof typeof STAY }) {
   const { name, job } = CREW.find((m) => m.id === id)!
   const { sit, dir, pose } = STAY[id]
   const art = figure(id, { ...pose, sit })
+  const svg = useRef<SVGSVGElement>(null)
+  useEffect(() => watch(svg.current!, 'crew'), []) // the same life as the crew further down
   return (
     <div className={`mate m-${id}`}>
       <button type="button" aria-label={`${name}. ${job}`} onClick={(e) => e.currentTarget.focus()}>
-        <svg viewBox="-29 -58 58 58" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dir < 0 ? `<g transform="scale(-1 1)">${art}</g>` : art }} />
+        <svg ref={svg} data-crew={id} viewBox="-29 -58 58 58" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dir < 0 ? `<g transform="scale(-1 1)">${art}</g>` : art }} />
         <span className="tip" aria-hidden="true">
           <b>{name}</b>
           {job}
@@ -32,7 +39,6 @@ export function Opening() {
       <div className="ctrl">
         <button type="button" className="skip" hidden>Skip</button>
         <button type="button" className="replay" hidden>Replay</button>
-        <button type="button" className="pause" aria-pressed="false" hidden>Pause motion</button>
       </div>
 
       <div className="sky" aria-hidden="true">
@@ -97,23 +103,41 @@ export function Opening() {
           <Mate id="thief" />
           <Mate id="monitor" />
         </div>
-        <p className="role">{SITE.role}</p>
-        <p className="say">{SITE.say}</p>
+        <p className="role">
+          {SITE.titles.map((title, i) => (
+            <Fragment key={title}>
+              {i > 0 && (
+                <>
+                  <span className="sr-only">,</span>
+                  <i aria-hidden="true"> |</i>{' '}
+                </>
+              )}
+              <span>{title}</span>
+            </Fragment>
+          ))}
+        </p>
+        <p className="tagline">{SITE.tagline}</p>
+        <p className="say">
+          {/* split on the four words: every second piece is one of them */}
+          {SITE.say.split(/(Judgement|Precision|Ownership|Leadership)/).map((part, i) => (i % 2 ? <b key={part}>{part}</b> : part))}
+        </p>
+        <p className="team">{SITE.team}</p>
         <p className="where">{SITE.where}</p>
         <div className="actions">
-          <a className="btn go" href="#map">See the work</a>
+          <a className="btn go" href="#samples">See the work</a>
           <a className="btn" href={LINKS.resume} target="_blank" rel="noopener">Open resume</a>
           <Mate id="gate" />
         </div>
       </div>
 
       <ul className="proofs">
-        {SITE.proofs.map(({ word, proof, href }) => (
+        {SITE.proofs.map(({ word, line }) => (
           <li key={word}>
-            <a href={href}>
-              <b>{word}</b>{' '}
-              <span>{proof}</span>
-            </a>
+            <b>{word}</b>{' '}
+            <span>{line}</span>
+            <i aria-hidden="true">
+              <Crew id={SPEAKERS[word]} size={48} />
+            </i>
           </li>
         ))}
       </ul>

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { motion } from '../motion/motion.ts'
 import { NAV, SITE } from '../content/site'
 
 /* Scrolls away with the page without JavaScript, so its light text never sits over a light section. */
@@ -6,12 +7,15 @@ export function SiteHeader() {
   const [ready, setReady] = useState(false)
   const [solid, setSolid] = useState(false)
   const menu = useRef<HTMLDialogElement>(null)
+  const paused = useSyncExternalStore(motion.subscribe, motion.paused, () => false)
 
   useEffect(() => {
     setReady(true)
-    const io = new IntersectionObserver(([e]) => setSolid(!e.isIntersecting), { rootMargin: '-56px 0px 0px' })
-    io.observe(document.getElementById('top')!)
-    return () => io.disconnect()
+    // the first screen's words start right under the header, so a few pixels of scroll already put them behind it
+    const under = () => setSolid(scrollY > 8)
+    under()
+    addEventListener('scroll', under, { passive: true })
+    return () => removeEventListener('scroll', under)
   }, [])
 
   const links = (onClick?: () => void) => (
@@ -29,6 +33,10 @@ export function SiteHeader() {
     <header className={`site-head${ready ? ' on' : ''}${solid ? ' solid' : ''}`}>
       <a className="brand" href="#top">{SITE.name}</a>
       <nav aria-label="Main">{links()}</nav>
+      <button type="button" className="motion-btn" title="Pause motion" aria-pressed={paused} hidden={!ready} onClick={() => motion.set(!paused)}>
+        <i aria-hidden="true">{paused ? '▶' : '❚❚'}</i>
+        <span>Pause motion</span>
+      </button>
       <button type="button" className="menu-btn" hidden={!ready} onClick={() => menu.current?.showModal()}>
         Menu
       </button>

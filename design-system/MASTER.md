@@ -4,7 +4,7 @@ The page as built. The main colours and the font are in `src/styles/tokens.css`,
 
 ## Idea
 
-An engineer who builds AI agents and the tests that catch their mistakes. Each idea is shown as a drawing, a character or something to try, and text supports the picture.
+An engineer who turns vague requirements into agentic systems that run in production. Each idea is shown as a drawing, a character or something to try, and text supports the picture.
 
 ## Colour
 

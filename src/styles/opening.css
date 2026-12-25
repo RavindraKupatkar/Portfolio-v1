@@ -1,4 +1,4 @@
-/* The first screen. html.opening is on while the crew is still carrying things in. */
+/* The first screen. html.opening is on while the crew is still typing the name. */
 /* Every rule stays inside the first screen. :where keeps each at its own specificity, the scope adds none. */
 :where(#top) {
   /* row 1 is the first screen: the film and the crew stay in it, the four words may add a row below */
@@ -21,7 +21,7 @@
   .sky video { max-width: none; object-fit: cover; opacity: 0; }
   .sky video.on { opacity: 1; }
   .drawn { opacity: 0; }
-  .opening & .drawn, .shapes, .wipe, .wipe > svg, .seg, .pen, .sp { will-change: transform, opacity; }
+  .opening & .drawn, .shapes, .wipe, .wipe > svg, .kb, .sp { will-change: transform, opacity; }
   .wipe { overflow: hidden; }
   .sky, .stage, .letters { grid-row: 1 / 2; grid-column: 1; }
   .shade { background: linear-gradient(90deg, rgb(18 12 10 / 0.72), rgb(18 12 10 / 0.35) 45%, rgb(18 12 10 / 0) 70%), linear-gradient(0deg, #130f0d 0, rgb(19 15 13 / 0.55) 45%, rgb(19 15 13 / 0) 68%); }
@@ -30,8 +30,13 @@
   .namewrap { position: relative; width: max-content; margin-top: 0.1em; font-size: var(--fs); }
   &.hero h1 { font-size: 1em; line-height: 0.98; letter-spacing: -0.015em; }
   &.hero .ln { display: block; width: max-content; }
-  .role { margin-top: 14px; font-size: clamp(20px, 2.2vw, 28px); font-weight: 700; line-height: 1.25; color: #ffc46b; }
-  .say { margin-top: 8px; max-width: 34em; font-size: clamp(16px, 1.35vw, 19px); }
+  .role { margin-top: 14px; font-size: clamp(17px, 1.7vw, 24px); font-weight: 700; line-height: 1.25; color: #ffc46b; }
+  .role span:not(.sr-only) { white-space: nowrap; } /* a line breaks between titles, never inside one */
+  .role i { font-style: normal; font-weight: 400; opacity: 0.7; }
+  .tagline { margin-top: 12px; max-width: 23em; font-size: clamp(20px, 2vw, 28px); font-weight: 800; line-height: 1.22; text-wrap: balance; }
+  .say { margin-top: 10px; max-width: 36em; font-size: clamp(16px, 1.35vw, 19px); }
+  .say b { font-weight: 800; color: #ffc46b; }
+  .team { margin-top: 8px; max-width: 42em; font-size: clamp(15px, 1.2vw, 17px); font-weight: 700; line-height: 1.4; }
   .where { margin-top: 6px; max-width: 42em; font-size: 15px; color: #e9d9c2; }
   .actions { position: relative; display: flex; flex-wrap: wrap; gap: 12px; width: max-content; max-width: 100%; margin-top: 20px; }
   .btn { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border: 2px solid var(--color-cream); border-radius: 12px; background: rgb(20 14 12 / 0.55); color: var(--color-cream); font-weight: 700; text-shadow: none; }
@@ -39,24 +44,45 @@
 
   /* four words and their proof: under the buttons, reaching up into the empty foot of the first screen */
   .proofs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 32px; align-self: start; max-width: 452px; margin: -52px 24px 40px max(22px, calc((100vw - 1140px) / 2)); text-shadow: 0 1px 12px rgb(15 9 8 / 0.85); }
-  .proofs a { display: block; }
-  .proofs b { display: block; width: max-content; font-weight: 800; font-size: 30px; line-height: 1.2; text-decoration: underline 2px rgb(255 243 223 / 0.35); text-underline-offset: 6px; }
-  .proofs span { display: block; margin-top: 10px; font-size: 14px; line-height: 1.45; color: #e9d9c2; text-wrap: pretty; }
+  .proofs b { display: block; width: max-content; font-weight: 800; font-size: 30px; line-height: 1.2; }
+  /* each word, what is said about it, and who says it */
+  .proofs li { display: flex; flex-direction: column; align-items: flex-start; }
+  .proofs span { position: relative; display: block; margin-top: 8px; padding: 8px 11px; border: 2px solid #2b1730; border-radius: 14px; background: #fff1da; color: #2b1730; font-size: 14px; line-height: 1.4; text-shadow: none; text-wrap: pretty; transform-origin: 26px 100%; }
+  .proofs span::after { content: ''; position: absolute; left: 18px; bottom: -7px; width: 10px; height: 10px; border: solid #2b1730; border-width: 0 2px 2px 0; background: inherit; rotate: 45deg; }
+  .proofs i { display: block; margin: 6px 0 0 4px; filter: drop-shadow(0 0 1px #2b1730) drop-shadow(0 0 1px #fff3df); transform-origin: 50% 100%; }
+  /* the figure has its own entrance here, not the hop of the crew further down */
+  &.hero .proofs [data-crew][data-fx] { opacity: 1; animation: none; }
+  @media screen {
+    .proofs[data-say='wait'] :is(span, i) { opacity: 0; }
+    .proofs[data-say='play'] :is(span, i) { animation: say-pop 260ms cubic-bezier(0.3, 1.5, 0.6, 1) backwards; }
+    .proofs[data-say='play'] span { animation-delay: calc(var(--n) * 1.05s + 180ms); }
+    .proofs[data-say='play'] i { animation-delay: calc(var(--n) * 1.05s); }
+    .proofs li:nth-child(1) { --n: 0; }
+    .proofs li:nth-child(2) { --n: 1; }
+    .proofs li:nth-child(3) { --n: 2; }
+    .proofs li:nth-child(4) { --n: 3; }
+  }
 
   .opening &.hero h1 { color: transparent; -webkit-text-stroke: 1.4px var(--color-cream); text-shadow: none; }
-  .opening &.hero .btn:not(.done) { border-style: dashed; background: rgb(20 14 12 / 0.5); color: var(--color-cream); }
-  .opening &.hero .btn.go:not(.done) { border-color: var(--color-gold); }
+  .opening & :is(.role, .tagline, .say, .team, .where, .actions, .proofs) { opacity: 0; } /* the keyboard has their place */
   .opening & .mate { visibility: hidden; }
+  .opening & .actions { pointer-events: none; } /* unseen under the keyboard, so not to be tapped */
 
   .stage, .letters { overflow: hidden; pointer-events: none; }
   .stage { z-index: 3; }
   .letters { z-index: 2; text-shadow: none; }
-  .seg, .pen, .sp { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-  .seg { background: #ffe9c4; }
-  .pen { width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: #ffd36b; }
+  .sp { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .sp:not(.actor) { z-index: 9999; } /* stamp and rings stay above the crew, which is stacked by depth */
   .sp > svg { width: 1px; height: 1px; overflow: visible; }
   .ltr { position: absolute; left: 0; top: 0; transform-origin: 50% 76.5%; white-space: pre; font-weight: 800; letter-spacing: -0.015em; will-change: transform; }
-  &.hero .ghostbtn { position: absolute; left: 0; top: 0; margin: 0; }
+  .ltr.fly { color: #ffd36b; text-shadow: -2px 0 #2b1730, 2px 0 #2b1730, 0 -2px #2b1730, 0 3px #2b1730; }
+
+  /* the keyboard the name is typed on, in the outline style of the crew */
+  .kb { position: absolute; box-sizing: border-box; border-radius: 14px; background: #4b3f3c; box-shadow: 0 0 0 2px #2b1730, 0 7px 0 2px #2b1730; line-height: 1.1; }
+  .key { position: absolute; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; padding-bottom: 0.12em; border: 2px solid #2b1730; border-radius: 0.35em; background: #fff1da; box-shadow: 0 4px 0 #2b1730; color: #2b1730; font-weight: 800; white-space: nowrap; }
+  .key.tool { background: #dccbbb; }
+  .key.lit { background: #ffd36b; }
+  .key.bad.lit { background: #ff4d5e; color: #fff; }
 
   /* the crew who stay: a zero-size point at the seat or floor, the drawing hangs from it */
   .mate { position: absolute; z-index: 4; width: 0; height: 0; text-shadow: none; }
@@ -80,14 +106,13 @@
 
   /* lasting motion, all stopped by .paused */
   @media (prefers-reduced-motion: no-preference) {
-    &.live .mate .bob { animation: crew-breathe 2.6s ease-in-out infinite; }
-    &.live .m-rav .armR, &.live .m-rav .armL { animation: crew-type 0.34s ease-in-out infinite alternate; }
+    &.live .m-rav .armR, &.live .m-rav .armL { animation: crew-type 0.34s steps(2, jump-none) infinite alternate; }
     &.live .m-rav .armL { animation-delay: -0.34s; }
     &.live .m-judge .prop { animation: crew-tap 2.4s ease-in-out infinite; transform-origin: 11px -17px; }
     &.live .m-thief .prop { animation: crew-fish 3.2s ease-in-out infinite; transform-origin: 8px -10px; }
     &.live .m-monitor .trace { animation: crew-blink 2.2s ease-in-out infinite; }
     &.live .m-gate .armR { animation: crew-wave 3.4s ease-in-out infinite; transform-origin: 7px -24px; }
-    &.paused * { animation-play-state: paused !important; }
+    &.paused .mate * { animation-play-state: paused !important; } /* the bubbles below still pop */
   }
 
   /* narrow or short: the name is smaller, so the seats move with its ink */
@@ -113,35 +138,82 @@
     .m-gate { left: calc(100% - 20px); top: calc(100% + 70px); }
     .proofs { margin-top: 8px; } /* the gatekeeper has the foot of the screen */
   }
+  @media (max-width: 374px) and (max-height: 700px) {
+    .copy { padding-top: 140px; }
+    .actions { gap: 8px; }
+    .btn { padding: 0 14px; } /* both buttons on one row, so neither drops off the screen */
+  }
+  @media (max-width: 600px) {
+    .shade { background: linear-gradient(0deg, #130f0d 0, rgb(19 15 13 / 0.7) 45%, rgb(19 15 13 / 0.5) 75%, rgb(19 15 13 / 0.15) 100%); }
+    /* the typed letters too, while the opening plays */
+    .letters .ltr:not(.fly) { text-shadow: 0 0 3px #0f0908, 0 0 8px #0f0908; }
+  }
   @media (max-height: 500px) {
     .copy { --ch: 56px; --fs: min(15.5vh, 8vw); padding-top: 96px; padding-bottom: 22px; }
-    .role { margin-top: 6px; font-size: 19px; }
-    .say { margin-top: 2px; font-size: 15px; }
-    .where { margin-top: 2px; font-size: 13px; }
-    .actions { margin-top: 10px; }
-    .btn { height: 42px; }
+    .copy { --fs: min(13vh, 8vw); }
+    .role { margin-top: 6px; font-size: 15px; }
+    .tagline { margin-top: 4px; max-width: none; font-size: min(17px, 2.6vw); }
+    .say { margin-top: 4px; max-width: 50em; font-size: 13px; line-height: 1.25; }
+    .team { margin-top: 3px; font-size: 13px; line-height: 1.25; }
+    .where { margin-top: 2px; font-size: 12px; line-height: 1.25; }
+    .actions { margin-top: 8px; }
+    .btn { height: 38px; }
     .m-gate { top: 52px; }
     .proofs { margin-top: 0; }
     .proofs b { font-size: 22px; }
   }
+  @media (max-height: 340px) {
+    .copy { --fs: 11vh; }
+    .say, .team { font-size: 12px; }
+    .actions { margin-top: 4px; }
+    .btn { height: 34px; }
+  }
+  /* short, not a landscape phone: tighten, so the name and its crew stay under the header */
+  @media (min-width: 601px) and (min-height: 501px) and (max-height: 760px) {
+    .copy { --fs: clamp(54px, min(9.2vw, 15vh), 132px); padding-bottom: 48px; }
+    .role { margin-top: 8px; }
+    .tagline { margin-top: 6px; font-size: clamp(20px, 1.7vw, 24px); }
+    .say { margin-top: 6px; }
+    .team, .where { margin-top: 4px; }
+    .actions { margin-top: 12px; }
+    .proofs { margin-top: -24px; }
+  }
+  /* short phones upright */
+  @media (max-width: 600px) and (min-height: 501px) and (max-height: 700px) {
+    .role { margin-top: 8px; font-size: 14px; }
+    .tagline { margin-top: 6px; font-size: 17px; }
+    .say { margin-top: 6px; font-size: 13px; line-height: 1.3; }
+    .team { margin-top: 4px; font-size: 13px; line-height: 1.3; }
+    .where { margin-top: 3px; font-size: 12px; line-height: 1.3; }
+    .actions { margin-top: 8px; }
+    .btn { height: 42px; }
+  }
   /* beside the name, bottom level with the buttons: only where measured to leave 32px to the lines and the crew */
   @media (min-width: 1100px) and (min-height: 640px) {
-    .proofs { position: absolute; right: max(22px, calc((100vw - 1140px) / 2)); bottom: 76px; width: 440px; max-width: none; margin: 0; }
+    .proofs { position: absolute; right: max(22px, calc((100vw - 1140px) / 2)); bottom: 48px; width: 416px; max-width: none; margin: 0; column-gap: 24px; }
+    /* less height to spare here: the speaker stands beside its word, above what it says */
+    .proofs li { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'word who' 'say say'; align-content: start; align-items: end; column-gap: 4px; }
+    .proofs b { grid-area: word; }
+    .proofs i { grid-area: who; margin: 0; }
+    .proofs span { grid-area: say; transform-origin: 80% 0; }
+    .proofs span::after { left: auto; right: 22px; bottom: auto; top: -7px; border-width: 2px 0 0 2px; }
+    .proofs i svg { width: 52px; height: 52px; }
     .copy { padding-right: calc(max(22px, (100vw - 1140px) / 2) + 456px); } /* the lines wrap before the words, at any text spacing */
   }
   @media print {
     .ctrl, .stage, .letters, .sky { display: none; }
+    .opening & :is(.role, .tagline, .say, .team, .where, .actions, .proofs) { opacity: 1 !important; }
     &.hero { grid-template-rows: auto auto; background: none; color: var(--color-ink); }
     .proofs { position: static; width: auto; margin: 0 24px 24px 22px; text-shadow: none; }
-    .proofs span { color: var(--color-ink); }
     .copy { padding-right: 24px; }
-    &.hero :is(.copy, .role, .where) { color: var(--color-ink); text-shadow: none; }
+    &.hero :is(.copy, .role, .where, .say b) { color: var(--color-ink); text-shadow: none; }
     &.hero h1 { color: var(--color-ink) !important; -webkit-text-stroke: 0 !important; }
     &.hero .btn { border-color: var(--color-ink) !important; background: none !important; color: var(--color-ink) !important; }
   }
 }
 
-@keyframes crew-breathe { 50% { transform: translateY(-1.3px); } }
+@keyframes say-pop { from { opacity: 0; transform: scale(0.3); } }
+::highlight(untyped) { color: transparent; }
 @keyframes crew-type { to { transform: translateY(-2px); } }
 @keyframes crew-tap { 0%, 70%, 100% { transform: rotate(0); } 80% { transform: rotate(-22deg); } 88% { transform: rotate(6deg); } }
 @keyframes crew-fish { 50% { transform: rotate(-7deg); } 70% { transform: rotate(3deg); } }

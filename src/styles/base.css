@@ -16,7 +16,7 @@
     line-height: 1.55;
     overflow-x: clip;
   }
-  h1, h2, h3 {
+  h1, h2, h3, h4 {
     font-weight: 800;
     line-height: 1.15;
     letter-spacing: -0.01em;
@@ -73,7 +73,9 @@
 .menu > button { display: block; margin-left: auto; }
 .menu ul { flex-direction: column; margin-top: 16px; }
 .menu nav a { display: block; padding-block: 12px; font-size: 20px; }
-@media (max-width: 640px) {
+@media (max-width: 720px) {
+  /* without scripts the links wrap to a third line, past where the shade fades out */
+  .site-head:not(.on) { background: rgb(19 15 13 / 0.75); }
   .site-head.on .menu-btn { display: block; }
   .site-head.on > nav { display: none; }
 }
