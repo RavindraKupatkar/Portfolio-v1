@@ -1206,10 +1206,13 @@ task('External links answer', async ({ open, ok, warn }) => {
 task('Files', async ({ open, ok }) => {
   const page = await open({ motion: 'reduce' })
   const home = await (await page.request.get(BASE)).text()
+  // LinkedIn keeps one copy of the picture per address, so the address carries a version
+  const shared = [...home.matchAll(/="(?:og|twitter):image" content="([^"]*)"/g)].map((m) => m[1])
+  ok(shared.length === 2 && shared[0] === shared[1] && /\/og\.png\?v=\d+$/.test(shared[0]), 'both share tags name one versioned picture', shared.join(' '))
   // a missing file may be answered with the home page, so the type has to match as well
   for (const [path, type] of [
     ['Ravindra_Kupatkar_Agentic_AI_Engineer.pdf', 'application/pdf'],
-    ['og.png', 'image/png'],
+    [shared[0]?.replace(LIVE, '') ?? 'og.png', 'image/png'],
     ['favicon.svg', 'image/svg+xml'],
     ['apple-touch-icon.png', 'image/png'],
     ['icon-192.png', 'image/png'],
