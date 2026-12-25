@@ -1,7 +1,11 @@
 import React from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import App from './App'
+import { startCounting } from './count.ts'
 import './styles/index.css'
+
+// outside React, so StrictMode cannot run it twice
+startCounting()
 
 const container = document.getElementById('root')!
 

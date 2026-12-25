@@ -1190,8 +1190,8 @@ for (const [width, height] of [[390, 844], [1440, 900]])
 task('External links answer', async ({ open, ok, warn }) => {
   const page = await open({ motion: 'reduce' })
   const urls = await page.evaluate(() => [...new Set(all('a[href^="http"]').map((a) => a.href))])
-  // LinkedIn answers 999 to anything that is not a browser session
-  const countable = urls.filter((url) => !/(^|\.)linkedin\.com$/.test(new URL(url).hostname))
+  // LinkedIn answers 999 to anything that is not a browser session; no check may reach GoatCounter
+  const countable = urls.filter((url) => !/(^|\.)(linkedin|goatcounter)\.com$/.test(new URL(url).hostname))
   if (!countable.length) ok(false, 'no external link to check')
   for (const url of countable) {
     const get = () => page.request.get(url, { timeout: 8000 }).catch((e) => e)
@@ -1252,6 +1252,77 @@ for (const [width, height] of [[390, 844], [1440, 900]])
     ok(atFilm > 0 && atFilm <= MAX_FIRST_LOAD, `at most 300 KB on the wire: ${(atFilm / 1024).toFixed(1)} KB`)
   })
 
+/* ---- visit counting ------------------------------------------------------ */
+
+const LIVE = 'https://ravindra-portfolio-v1.web.app/'
+const COUNTER = 'https://ravindra-portfolio-09.goatcounter.com/count'
+const PIXEL = Buffer.from('R0lGODlhAQABAAAAACw=', 'base64')
+
+// The published host name, answered by the preview server: nothing reaches the live site or GoatCounter
+async function counted(open, { webdriver = false, base = LIVE, block = false } = {}) {
+  const sent = []
+  const errors = []
+  const page = await open({
+    base, motion: 'reduce', csp: false, allow: block ? /Failed to load resource/ : undefined,
+    init: `Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => ${webdriver} })
+      // links must be counted without leaving the page or opening a tab
+      for (const type of ['click', 'auxclick']) addEventListener(type, (e) => e.target.closest('a') && e.preventDefault(), true)`,
+    before: async (page) => {
+      page.on('pageerror', (e) => errors.push(String(e)))
+      await page.context().route((u) => u.href.startsWith(LIVE) || u.href === BASE, async (route) => {
+        const { pathname, search, href } = new URL(route.request().url())
+        const response = await route.fetch(href.startsWith(LIVE) ? { url: new URL(pathname.slice(1) + search, BASE).href } : {})
+        await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': csp } })
+      })
+      await page.context().route(/goatcounter\.com/, (route) => {
+        sent.push(new URL(route.request().url()))
+        return block ? route.abort() : route.fulfill({ contentType: 'image/gif', body: PIXEL })
+      })
+    },
+  })
+  await page.waitForSelector('.follow .go:visible') // hydrated
+  return { page, sent, errors }
+}
+
+async function useEverything(page) {
+  await page.click('#top .actions .btn:not(.go)', { button: 'middle' })
+  for (const control of ['#top .actions .btn:not(.go)', '#contact li a:has-text("Resume")', '#contact .mail a', '#contact a.main',
+    '#rhb .runbar button', '#rhb .runbar button', '#cortexiq .follow .go', '#cortexiq .follow button:has-text("Next step")'])
+    await page.click(control)
+  await page.waitForTimeout(500) // a request too many has to have time to show
+}
+
+task('Visits: one page view, each event once, only the documented parameters', async ({ open, ok }) => {
+  const { page, sent } = await counted(open)
+  await page.waitForTimeout(500)
+  ok(sent.length === 1, 'one page view after load', String(sent.length))
+  await page.locator('#cortexiq .follow input').nth(1).check()
+  ok(sent.length === 1, 'other controls send nothing', String(sent.length))
+  await useEverything(page)
+  const paths = sent.map((u) => u.searchParams.get('p'))
+  ok(String(paths) === '/,resume,email,harness-demo,cortexiq-demo', 'each event once', String(paths))
+  ok(sent.every((u) => u.origin + u.pathname === COUNTER), 'all to the counter address')
+  const [view, ...events] = sent.map((u) => Object.fromEntries(u.searchParams))
+  ok(view && String(Object.keys(view).sort()) === 'p,q,r,rnd,s,t' && view.t === (await page.title()) && view.r === '' && view.q === '' && view.s === '1440,900,1', 'page view parameters', JSON.stringify(view))
+  ok(events.length === 4 && events.every((e) => String(Object.keys(e).sort()) === 'e,p,rnd' && e.e === 'true'), 'event parameters', JSON.stringify(events))
+  const cookies = await page.context().cookies()
+  ok(!cookies.length, 'no cookie', JSON.stringify(cookies))
+})
+
+for (const [name, options] of [['on localhost', { base: BASE }], ['in an automated browser', { webdriver: true }]])
+  task(`Visits: nothing is sent ${name}`, async ({ open, ok }) => {
+    const { page, sent } = await counted(open, options)
+    await useEverything(page)
+    ok(!sent.length, 'no request', sent.join(' '))
+  })
+
+task('Visits: GoatCounter blocked', async ({ open, ok }) => {
+  const { page, sent, errors } = await counted(open, { block: true })
+  await useEverything(page)
+  ok(sent.length === 5 && !errors.length, 'no error on the page', `${sent.length} requests, ${errors.join(' | ')}`)
+  ok(await page.waitForSelector('#rhb .box.gate:not(.wait)').then(() => true, () => false), 'the demo still runs')
+})
+
 /* ---- the short set in the other engines ---------------------------------- */
 
 for (const engine of [firefox, webkit])
@@ -1298,11 +1369,13 @@ async function run({ name, fn, engine }) {
   const warn = (message) => lines.push(`  warn  ${message}`)
   let allowed
 
-  async function open({ path = '', width = 1440, height = 900, js = true, motion = 'no-preference', init, before, waitUntil = 'load', allow, csp: withCsp = true } = {}) {
+  async function open({ base = BASE, path = '', width = 1440, height = 900, js = true, motion = 'no-preference', init, before, waitUntil = 'load', allow, csp: withCsp = true } = {}) {
     allowed = allow
     const context = await (await launch(engine)).newContext({ viewport: { width, height }, javaScriptEnabled: js, reducedMotion: motion })
     contexts.push(context)
     context.setDefaultTimeout(8000)
+    // no check may count a visit; the visit tasks put their own catcher in front of this
+    await context.route(/goatcounter\.com/, (route) => route.abort())
     const page = await context.newPage()
     page.on('console', (m) => ['error', 'warning'].includes(m.type()) && errors.push(m.text()))
     page.on('pageerror', (e) => errors.push(String(e)))
@@ -1313,7 +1386,7 @@ async function run({ name, fn, engine }) {
     })
     if (init) await page.addInitScript(init)
     await before?.(page)
-    await page.goto(BASE + path, { waitUntil })
+    await page.goto(base + path, { waitUntil })
     if (init === seen) await page.waitForSelector('.replay:visible')
     if (waitUntil !== 'commit') await page.evaluate(helpers)
     return page

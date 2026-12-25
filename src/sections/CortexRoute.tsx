@@ -223,10 +223,10 @@ export function CortexRoute() {
           </p>
           <div hidden={!ready}>
             {/* paused or reduced motion: one step short, so the status still changes and the result is announced */}
-            <button type="button" className="go" onClick={() => go(motion.allowed() ? 0 : last - 1, true)}>
+            <button type="button" className="go" data-count="cortexiq-demo" onClick={() => go(motion.allowed() ? 0 : last - 1, true)}>
               Run
             </button>
-            <button type="button" onClick={() => go(done ? 0 : run.step + 1, false)}>
+            <button type="button" data-count="cortexiq-demo" onClick={() => go(done ? 0 : run.step + 1, false)}>
               Next step
             </button>
           </div>

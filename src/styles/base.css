@@ -81,4 +81,5 @@
 }
 
 .site-foot { padding-block: 24px; border-top: 1px solid rgb(255 243 223 / 0.2); font-size: 14px; }
-.site-foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.site-foot .wrap { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.site-foot a { display: inline-block; padding-block: 2px; text-decoration: underline; }
