@@ -682,8 +682,8 @@ export function startOpening(hero: HTMLElement): () => void {
   })
   on(document, 'visibilitychange', run)
   on(reduce, 'change', finish)
-  const io = new IntersectionObserver(([e]) => {
-    off = !e.isIntersecting
+  const io = new IntersectionObserver((entries) => {
+    off = !entries.at(-1)!.isIntersecting // one call may hold several reports, oldest first
     if (off) cutShort() // the words under the first screen must not wait for an opening nobody sees
     run()
   })

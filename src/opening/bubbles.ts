@@ -50,8 +50,8 @@ export function bubbles(list: HTMLElement) {
     /* after it: once the four are in view, which on a phone is after a little scrolling */
     play() {
       if (list.dataset.say !== 'wait') return
-      seen = new IntersectionObserver(([e]) => {
-        if (!e.isIntersecting) return
+      seen = new IntersectionObserver((entries) => {
+        if (!entries.at(-1)!.isIntersecting) return // one call may hold several reports, oldest first
         seen!.disconnect()
         type()
       }, { threshold: Math.min(0.6, (0.6 * innerHeight) / list.offsetHeight) }) // at high zoom the list is taller than the screen

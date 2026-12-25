@@ -621,6 +621,43 @@ for (const [width, height] of [[390, 844], [1440, 900]])
     ok(whole(await bubbles(page)) && String(await page.locator('#top .proofs span').allTextContents()) === String(lines), 'all four stay, each sentence whole')
   })
 
+// a browser may hand one call several reports for one element, oldest first: here every "out of view" waits for the next one
+const lateReports = () => {
+  window.held = []
+  window.together = []
+  const Observer = window.IntersectionObserver
+  window.IntersectionObserver = class extends Observer {
+    constructor(report, options) {
+      const waiting = []
+      super((entries, observer) => {
+        if (entries.every((e) => !e.isIntersecting && e.target.matches('.proofs, .stage'))) {
+          window.held.push(...entries.map((e) => e.target))
+          return void waiting.push(...entries)
+        }
+        if (waiting.length) window.together.push(entries[0].target)
+        report([...waiting.splice(0), ...entries], observer)
+      }, options)
+    }
+  }
+}
+
+task('Bubbles: two reports in one call, the newest one counts', async ({ open, ok }) => {
+  const page = await open({ width: 390, height: 844, init: lateReports })
+  await ended(page)
+  await filmShown(page)
+  const handed = (list, selector) => page.waitForFunction(([l, s]) => window[l].some((e) => e.matches(s)), [list, selector])
+  await page.evaluate(() => one('#top .proofs').scrollIntoView({ block: 'center', behavior: 'instant' }))
+  await handed('together', '.proofs')
+  await page.waitForFunction(() => !one('#top .proofs').dataset.say).catch(() => {}) // judged below
+  const said = await bubbles(page)
+  ok(whole(said), 'the sentences are said', JSON.stringify(said))
+  await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }))
+  await handed('held', '.stage')
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+  await handed('together', '.stage')
+  ok(await page.evaluate(() => !one('#top video').paused), 'the film plays again on the first screen')
+})
+
 task('Bubbles: finished at once when the opening is not watched to the end', async ({ open, ok }) => {
   let page = await open({ init: seen })
   ok(whole(await bubbles(page)), 'returning visitor')
