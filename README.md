@@ -37,7 +37,7 @@ The `verify`, `og` and `icons` scripts need the Playwright browsers: run `npx pl
 Some things are copies and do not follow by themselves:
 
 - The name, role and description line are also in `index.html` and `public/site.webmanifest`, and the name in `public/404.html`. The structured data has its own description in `src/entry-server.tsx`.
-- `public/og.png` is a picture: run `npm run og` after changing the name, role, description line, the crew drawings or `public/media/still.jpg`.
+- `public/og.png` is a picture: run `npm run og` after changing the name, role, description line, the crew drawings or `public/media/still.jpg`. Whenever the picture changes, raise the number in both `og.png?v=` addresses in `index.html`: LinkedIn keeps one copy per address.
 - The timeline bars in `src/sections/Where.tsx` repeat the dates in `projects.ts`.
 - `public/404.html` stands alone, with its own colours and a pasted crew drawing.
 - The icons and `favicon.svg` carry their own two colours.
