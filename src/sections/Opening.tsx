@@ -125,7 +125,7 @@ export function Opening() {
         <p className="where">{SITE.where}</p>
         <div className="actions">
           <a className="btn go" href="#samples">See the work</a>
-          <a className="btn" href={LINKS.resume} target="_blank" rel="noopener">Open resume</a>
+          <a className="btn" data-count="resume" href={LINKS.resume} target="_blank" rel="noopener">Open resume</a>
           <Mate id="gate" />
         </div>
       </div>

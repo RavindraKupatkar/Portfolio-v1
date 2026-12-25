@@ -18,15 +18,15 @@ export function Contact() {
           {SITE.location} ({SITE.timezone}). Open to relocation and remote. {SITE.notice}.
         </p>
         <p className="mail">
-          <a href={`mailto:${LINKS.email}`}>{LINKS.email}</a>
+          <a data-count="email" href={`mailto:${LINKS.email}`}>{LINKS.email}</a>
         </p>
         <ul>
           <li>
-            <a className="main" href={`mailto:${LINKS.email}`}>Email me</a>
+            <a className="main" data-count="email" href={`mailto:${LINKS.email}`}>Email me</a>
           </li>
           {[['LinkedIn', LINKS.linkedin], ['GitHub', LINKS.github], ['Resume (PDF)', LINKS.resume]].map(([label, href]) => (
             <li key={label}>
-              <a href={href} target="_blank" rel="noopener">
+              <a data-count={href === LINKS.resume ? 'resume' : undefined} href={href} target="_blank" rel="noopener">
                 {label}
               </a>
             </li>

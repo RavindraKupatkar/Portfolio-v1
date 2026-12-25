@@ -85,7 +85,7 @@ export function Demo() {
       </fieldset>
       <div className="runbar">
         {/* reduced motion: one step short, so the status still changes and the result is announced */}
-        <button type="button" onClick={() => setRun({ id: c.id, step: reduced() ? end - 1 : 1 })}>
+        <button type="button" data-count="harness-demo" onClick={() => setRun({ id: c.id, step: reduced() ? end - 1 : 1 })}>
           2. Run the chat
         </button>
         <p role="status">{done ? `Result: chat ${result === 'open' ? 'passed' : 'failed'}, gate ${result}.` : run.step ? 'Running the chat.' : 'Ready. Press run.'}</p>
